@@ -139,7 +139,25 @@ ORBIT-GUARDIAN uses **GitLab Orbit Local** (CLI `orbit`, `orbit-knowledge-graph`
 
 `orbit_graph.blast_radius(project_id, file_path)` counts **how many distinct files contain a Definition that CALLS or EXTENDS a Definition living in `file_path`**, scoped to `project_id`. This measures structural impact: if a file has high blast radius, changes to it affect many other files.
 
-Blast radius for `backend/cores/verdict.py` in this repo: **0** (all cross-file calls in Python projects route through `ImportedSymbol` intermediaries, not `Definition→Definition` edges — see Known Limitations). Blast radius for class inheritance cross-file (`EXTENDS Definition→Definition`) works correctly, as verified by the integration test fixture.
+The query uses 3 branches to resolve all Python call patterns:
+- **Branch 1** — direct `Definition→Definition` (intra-file helpers, cross-file `EXTENDS`)
+- **Branch 2** — `Definition→ImportedSymbol` resolved by `import_path.identifier_name` (e.g. `from trace.chain import AuditChain`)
+- **Branch 3** — `Definition→ImportedSymbol` where the identifier IS the module (e.g. `from cores import entropy` then `entropy.analyze()`)
+
+Blast radius for orbit-guardian's own files (orbit 0.78.0, 2026-06):
+
+| File | Blast radius | Interpretation |
+|------|-------------|----------------|
+| `backend/cores/entropy.py` | 2 | used by `app.py` + `test_determinism.py` |
+| `backend/cores/semiotic.py` | 2 | used by `app.py` + `test_determinism.py` |
+| `backend/cores/manipulation.py` | 2 | used by `app.py` + `test_determinism.py` |
+| `backend/cores/verdict.py` | 2 | used by `app.py` + `test_determinism.py` |
+| `backend/trace/chain.py` | 2 | used by `app.py` + `test_determinism.py` |
+| `backend/trace/narrator.py` | 1 | used by `app.py` |
+| `backend/models.py` | 1 | used by `app.py` |
+| `backend/app.py` | 0 | entry point, nothing imports it |
+
+Suggested threshold **N=2**: a file with blast_radius ≥ 2 is a shared dependency used by multiple independent consumers.
 
 ### How blast radius is used in scoring
 
@@ -151,7 +169,7 @@ The blast radius signal is intended as a combinatorial factor: a file with high 
 
 **`_shannon_bytes()` in `entropy.py`:** Shannon entropy uses `math.log2` (float). The raw value is quantized to `Fraction(int(entropy * 10000), 10000)` before any comparison. The float is contained. **Note:** the docstring claim "zero floating-point in the scoring path" in both these files should be read as "zero floating-point in threshold comparisons and verdict arithmetic," not as "no float ever computed anywhere." The float computation is unavoidable for logarithmic formulas; the containment boundary is the explicit quantization step.
 
-**Blast radius — `source_kind='File'` excluded:** Module-level callers (`source_kind='File'`, ~5% of CALLS edges) are not counted in blast_radius. This is deliberate. In Python projects, cross-file function calls often produce `Definition CALLS ImportedSymbol` edges (not `Definition CALLS Definition`), so blast_radius in pure Python repos primarily measures class inheritance (`EXTENDS`) across files.
+**Blast radius — `source_kind='File'` excluded:** Module-level callers (`source_kind='File'`, ~5% of CALLS edges) are not counted in blast_radius. This is deliberate.
 
 **`~/.orbit/graph.duckdb` is a shared database** for all repos indexed on this machine. Every query in `orbit_graph.py` filters by `project_id` explicitly. Never run a raw query against `gl_definition` or `gl_edge` without a `project_id` filter.
 

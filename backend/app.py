@@ -11,6 +11,7 @@ Endpoints:
   POST /audit/gitlab     Fetch MR from GitLab API then audit (convenience)
   GET  /explain/{trace}  Retrieve expanded breakdown for a past audit
   GET  /chain/verify     Verify tamper-evident audit chain integrity
+  GET  /chain/export     Export full audit chain (requires auth)
   GET  /health           Liveness check
 """
 
@@ -25,7 +26,12 @@ from typing import Dict, Any, Optional
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from cores import entropy, semiotic, manipulation, verdict as verdict_engine
 from models import MRAuditRequest, MRAuditResponse, SignalDetail
+from trace.chain import AuditChain
+from trace.narrator import comment_md, explain_md
+
+# ── Shared-secret auth ────────────────────────────────────────────────────────
 
 _SHARED_SECRET = os.getenv("ORBIT_GUARDIAN_SHARED_SECRET", "")
 if not _SHARED_SECRET:
@@ -39,12 +45,15 @@ if not _SHARED_SECRET:
 
 def _check_auth(provided: Optional[str]) -> None:
     if not _SHARED_SECRET:
-        return  # modo dev/demo explícitamente sin auth, con warning en logs
+        return  # dev/demo mode — explicitly unauthenticated, warning already logged
     if not provided or not hmac.compare_digest(provided, _SHARED_SECRET):
-        raise HTTPException(status_code=401, detail="Invalid or missing X-Orbit-Guardian-Secret")
-from cores import entropy, semiotic, manipulation, verdict as verdict_engine
-from trace.chain import AuditChain
-from trace.narrator import comment_md, explain_md
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing X-Orbit-Guardian-Secret",
+        )
+
+
+# ── App ───────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
     title="ORBIT-GUARDIAN",
@@ -58,50 +67,46 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    # allow_origins=["*"] is a deliberate decision, not an oversight:
-    # GitLab Duo Agent Platform's outbound IP range is not fixed, so we
-    # cannot restrict to a known origin. Authentication is handled via
-    # the X-Orbit-Guardian-Secret header instead.
+    # CORS is a browser-enforced mechanism only. Server-to-server calls
+    # (GitLab Duo backend, glab, curl) ignore it entirely. We use allow_origins=["*"]
+    # because demo/index.html calls the API directly from the browser.
+    # Real authentication is enforced via the X-Orbit-Guardian-Secret header.
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# In-memory audit chain (persisted to JSONL if AUDIT_LOG env var set)
-_log_path = Path(os.getenv("AUDIT_LOG", "audit_chain.jsonl"))
+# Audit chain — persisted to an absolute path to avoid CWD-dependent log location
+_log_path = Path(os.getenv("AUDIT_LOG", str(Path.home() / ".orbit-guardian" / "audit_chain.jsonl")))
+_log_path.parent.mkdir(parents=True, exist_ok=True)
 _chain = AuditChain(log_path=_log_path)
 
-# In-memory store for explain lookups
+# In-memory store for /explain lookups (lost on restart — known limitation)
 _audit_store: Dict[str, Dict[str, Any]] = {}
 
 TOTAL_CORES = 3
 
+
+# ── Core audit logic ──────────────────────────────────────────────────────────
 
 def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
     trace_id = str(uuid.uuid4())
     mr_ref = f"{req.project_path} MR!{req.mr_iid}"
 
     # ── Run forensic cores ────────────────────────────────────────────────────
-    e_result = entropy.analyze(req.diff)
-    e_result["name"] = "entropy"
-
-    s_result = semiotic.analyze(req.commit_message, req.mr_description)
-    s_result["name"] = "semiotic"
-
-    m_result = manipulation.analyze(
-        req.commit_message,
-        req.mr_description,
-        req.comments,
-    )
-    m_result["name"] = "manipulation"
-
-    cores = [e_result, s_result, m_result]
+    # Spread into new dicts — do NOT mutate the dicts returned by analyze(),
+    # which may be shared or cached by the core module.
+    cores = [
+        {**entropy.analyze(req.diff),                                         "name": "entropy"},
+        {**semiotic.analyze(req.commit_message, req.mr_description),         "name": "semiotic"},
+        {**manipulation.analyze(req.commit_message, req.mr_description, req.comments), "name": "manipulation"},
+    ]
 
     # ── Verdict engine ────────────────────────────────────────────────────────
     v, mcp, all_signals, audit_hash, da = verdict_engine.compute(cores, trace_id)
 
     # ── Seal in chain ─────────────────────────────────────────────────────────
-    entry_hash = _chain.append(
+    _chain.append(
         trace_id=trace_id,
         mr_ref=mr_ref,
         verdict=v,
@@ -146,6 +151,8 @@ def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
         devil_advocate=da,
     )
 
+
+# ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @app.post("/audit", response_model=MRAuditResponse, summary="Run forensic audit on MR payload")
 async def audit(
@@ -224,8 +231,14 @@ async def verify_chain() -> Dict[str, Any]:
 
 
 @app.get("/chain/export", summary="Export full audit chain")
-async def export_chain():
-    """Export all audit chain entries in chronological order."""
+async def export_chain(
+    x_orbit_guardian_secret: Optional[str] = Header(None),
+) -> list:
+    """
+    Export all audit chain entries in chronological order.
+    Requires authentication — the chain contains the full history of audited MRs.
+    """
+    _check_auth(x_orbit_guardian_secret)
     return _chain.export()
 
 

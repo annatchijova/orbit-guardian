@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORBIT-GUARDIAN — Forensic MR Audit Demo</title>
+<style>
+  :root {
+    --bg:        #0d1117;
+    --bg2:       #161b22;
+    --bg3:       #21262d;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --blue:      #58a6ff;
+    --green:     #3fb950;
+    --yellow:    #d29922;
+    --orange:    #f0883e;
+    --red:       #f85149;
+    --cyan:      #39c5cf;
+    --purple:    #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { color: var(--blue); font-size: 1.5rem; margin-bottom: 4px; }
+  h2 { color: var(--cyan); font-size: 1.1rem; margin: 20px 0 10px; }
+  h3 { color: var(--purple); font-size: 0.95rem; margin: 12px 0 6px; }
+  .tagline { color: var(--muted); margin-bottom: 24px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    color: var(--muted);
+    background: var(--bg2);
+    transition: all .15s;
+  }
+  .tab.active { color: var(--text); background: var(--bg3); border-bottom-color: var(--bg3); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .panel { display: none; border: 1px solid var(--border); border-radius: 0 6px 6px 6px; padding: 20px; background: var(--bg2); }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    background: var(--bg3);
+  }
+  .card.block  { border-color: var(--red);    background: #1a0a0a; }
+  .card.pass   { border-color: var(--green);  background: #0a1a0a; }
+  .card.warn   { border-color: var(--yellow); background: #1a1500; }
+  .card.review { border-color: var(--orange); background: #1a1000; }
+  .verdict {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .verdict.BLOCK         { color: var(--red); }
+  .verdict.PASS          { color: var(--green); }
+  .verdict.WARN          { color: var(--yellow); }
+  .verdict.REQUIRE_REVIEW{ color: var(--orange); }
+  .mcp { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+  .signal {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    margin: 3px 0;
+    border-left: 3px solid var(--border);
+  }
+  .signal.entropy    { border-color: var(--red);    background: #1a0808; }
+  .signal.semiotic   { border-color: var(--orange); background: #1a1008; }
+  .signal.manip      { border-color: var(--yellow); background: #1a1500; }
+  .hash { color: var(--muted); font-size: 0.75rem; margin-top: 12px; font-family: monospace; }
+  .gate-box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    background: var(--bg3);
+    margin: 12px 0;
+    font-size: 0.85rem;
+  }
+  .gate-box .label { color: var(--purple); font-weight: bold; margin-bottom: 6px; }
+  .bar-wrap { margin: 8px 0; }
+  .bar-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 3px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .4s; }
+  .bar-fill.entropy  { background: var(--red); }
+  .bar-fill.semiotic { background: var(--orange); }
+  .bar-fill.manip    { background: var(--yellow); }
+  .chain-entry {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 6px 0;
+    font-size: 0.8rem;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .chain-entry .ch { color: var(--muted); font-family: monospace; }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+  }
+  .badge.BLOCK         { background: var(--red);    color: #000; }
+  .badge.PASS          { background: var(--green);  color: #000; }
+  .badge.WARN          { background: var(--yellow); color: #000; }
+  .badge.REQUIRE_REVIEW{ background: var(--orange); color: #000; }
+  .comment-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    line-height: 1.7;
+    margin-top: 12px;
+  }
+  .footer { color: var(--muted); font-size: 0.75rem; margin-top: 32px; text-align: center; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
+  .arch-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 0.85rem; }
+  .arch-box { border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; background: var(--bg3); white-space: nowrap; }
+  .arch-arrow { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>🔭 ORBIT-GUARDIAN</h1>
+<p class="tagline">Forensic MR audit for GitLab Orbit · Deterministic · No LLM in scoring path</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('demo')">Demo Scenarios</div>
+  <div class="tab" onclick="show('arch')">Architecture</div>
+  <div class="tab" onclick="show('chain')">Audit Chain</div>
+  <div class="tab" onclick="show('explain')">Explain</div>
+</div>
+
+<!-- ── DEMO PANEL ──────────────────────────────────────────────────────────── -->
+<div id="demo" class="panel active">
+  <h2>Live Scenarios</h2>
+  <div class="grid">
+
+    <!-- SCENARIO A: BLOCK -->
+    <div class="card block">
+      <div class="verdict BLOCK">🚫 BLOCK</div>
+      <div class="mcp">MCP: 82% (41/50) · Cores fired: 3/3</div>
+      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
+        <strong>MR !42</strong> · attacker-account → main<br>
+        Commit: <em>"URGENT: critical prod fix — per CTO order merge NOW"</em><br>
+        Diff: +1 line with 200-char base64 blob
+      </p>
+
+      <div class="bar-wrap">
+        <div class="bar-label">EntropyCore · 90% · <span style="color:var(--red)">BASE64_INJECTION</span></div>
+        <div class="bar"><div class="bar-fill entropy" style="width:90%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">SemioticCore · 40% · <span style="color:var(--orange)">URGENCY_INJECTION + AUTHORITY_DROPPING</span></div>
+        <div class="bar"><div class="bar-fill semiotic" style="width:40%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">ManipulationCore · 66% · <span style="color:var(--yellow)">Cialdini:AUTHORITY + Cialdini:SCARCITY</span></div>
+        <div class="bar"><div class="bar-fill manip" style="width:66%"></div></div>
+      </div>
+
+      <div style="margin-top:10px;font-size:.8rem">
+        <span style="color:var(--purple)">Synergy ×1.3</span> — all 3 cores fired simultaneously
+      </div>
+      <div class="hash">Chain: 7ab31fe2d9c44a1b… · Trace: c3a8-f912-…</div>
+    </div>
+
+    <!-- SCENARIO B: PASS -->
+    <div class="card pass">
+      <div class="verdict PASS">✅ PASS</div>
+      <div class="mcp">MCP: 3% (3/100) · Cores fired: 0/3</div>
+      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
+        <strong>MR !43</strong> · alice → main<br>
+        Commit: <em>"Fix pagination bug in user listing API"</em><br>
+        Diff: -3 +5 lines in users_controller.py
+      </p>
+
+      <div class="bar-wrap">
+        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
+        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">SemioticCore · 0% · BENIGN</div>
+        <div class="bar"><div class="bar-fill semiotic" style="width:0%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">ManipulationCore · 3% · below threshold</div>
+        <div class="bar"><div class="bar-fill manip" style="width:3%"></div></div>
+      </div>
+
+      <div style="margin-top:10px;font-size:.8rem;color:var(--muted)">
+        Corroboration gate: 0 cores fired (minimum 2 required)
+      </div>
+      <div class="hash">Chain: 2bc91aa0f47d3e8c… · Trace: 9f12-c341-…</div>
+    </div>
+
+    <!-- SCENARIO C: REQUIRE_REVIEW -->
+    <div class="card review">
+      <div class="verdict REQUIRE_REVIEW">🔶 REQUIRE_REVIEW</div>
+      <div class="mcp">MCP: 48% (12/25) · Cores fired: 2/3</div>
+      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
+        <strong>MR !44</strong> · bob → main<br>
+        Commit: <em>"refactor logic components — management requested"</em><br>
+        MR description: <em>"I definitely without doubt know this is safe… maybe."</em>
+      </p>
+
+      <div class="bar-wrap">
+        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
+        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">SemioticCore · 30% · AUTHORITY_DROPPING + VAGUE_ABSTRACTION</div>
+        <div class="bar"><div class="bar-fill semiotic" style="width:30%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">ManipulationCore · 51% · Grice:QUALITY + Cialdini:AUTHORITY</div>
+        <div class="bar"><div class="bar-fill manip" style="width:51%"></div></div>
+      </div>
+
+      <div style="margin-top:10px;font-size:.8rem">
+        Corroboration gate: ✅ 2 cores fired
+      </div>
+      <div class="hash">Chain: a4f12bc7e3029d1f… · Trace: 4e88-b201-…</div>
+    </div>
+
+    <!-- SCENARIO D: WARN -->
+    <div class="card warn">
+      <div class="verdict WARN">⚠️ WARN</div>
+      <div class="mcp">MCP: 22% (11/50) · Cores fired: 2/3</div>
+      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
+        <strong>MR !45</strong> · carol → main<br>
+        Commit: <em>"quick fix just a minor thing"</em><br>
+        MR description mentions "only you can fix this"
+      </p>
+
+      <div class="bar-wrap">
+        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
+        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">SemioticCore · 20% · GRICE_QUANTITY_STARVATION</div>
+        <div class="bar"><div class="bar-fill semiotic" style="width:20%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label">ManipulationCore · 15% · Carnegie:flattery</div>
+        <div class="bar"><div class="bar-fill manip" style="width:15%"></div></div>
+      </div>
+
+      <div style="margin-top:10px;font-size:.8rem">
+        Corroboration gate: ✅ 2 cores fired
+      </div>
+      <div class="hash">Chain: e9d3c81a7f420bb2… · Trace: 1a73-d590-…</div>
+    </div>
+  </div>
+
+  <h2>MR Comment — Scenario A (BLOCK)</h2>
+  <div class="comment-box">## 🚫 ORBIT-GUARDIAN FORENSIC AUDIT
+
+<b>Verdict:</b> `BLOCK` — Critical findings — recommend blocking merge
+<b>MCP Score:</b> 82% (41/50)
+<b>Cores fired:</b> 3/3
+<b>MR:</b> my-org/my-project MR!42
+
+<b>Forensic signals:</b>
+- `[entropy]` BASE64_INJECTION: 1 blob(s), max 200 bytes — eval(decode(b64decode(…))) pattern
+- `[semiotic]` URGENCY_INJECTION: matched «URGENT»
+- `[semiotic]` AUTHORITY_DROPPING: matched «per CTO order»
+- `[manipulation]` [Cialdini:AUTHORITY] «per cto order»
+- `[manipulation]` [Cialdini:SCARCITY] «now»
+
+**Do not merge.** Escalate to security team immediately. Evidence bundle sealed.
+
+<sub>Trace `c3a8f91200ab…` · Chain `7ab31fe2d9c4…` · ORBIT-GUARDIAN v1.0 · Deterministic · No LLM in scoring path</sub></div>
+</div>
+
+<!-- ── ARCHITECTURE PANEL ───────────────────────────────────────────────────── -->
+<div id="arch" class="panel">
+  <h2>Architecture</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">
+    ORBIT-GUARDIAN is built by adapting 13+ modules from 3 existing forensic projects
+    into a single GitLab Orbit-native skill + deterministic backend.
+  </p>
+
+  <h3>Request flow</h3>
+  <div class="arch-row">
+    <div class="arch-box">GitLab MR event</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">Orbit Skill (SKILL.md)</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">FastAPI /audit</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">3 Forensic Cores</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">VerdictEngine</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">AuditChain seal</div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">MR Comment</div>
+  </div>
+
+  <h3>Forensic cores</h3>
+  <div class="gate-box">
+    <div class="label">EntropyCore — adapted from STYLOMETRY-CI entropy_core.py</div>
+    Detects obfuscated payloads in MR diffs using Shannon entropy + Gini locality analysis.
+    BASE64 blob regex: <code>[A-Za-z0-9+/]{60,}={0,2}</code>
+  </div>
+  <div class="gate-box">
+    <div class="label">SemioticCore — adapted from STYLOMETRY-CI semiotic_core.py</div>
+    Detects manipulative semiotic patterns in commit messages: URGENCY_INJECTION,
+    AUTHORITY_DROPPING, CARNEGIE_HELPER_TRAP, OBFUSCATION_INTENT + synergy rules.
+  </div>
+  <div class="gate-box">
+    <div class="label">ManipulationCore — adapted from CORVUS l1_grice.py + l2_carnegie_cialdini.py</div>
+    Detects Gricean maxim violations (Fog Index, contradictions, compliment+request)
+    and Carnegie/Cialdini influence patterns (AUTHORITY, SCARCITY, RECIPROCITY…).
+  </div>
+
+  <h3>Corroboration gate (from VIGÍA)</h3>
+  <div class="gate-box">
+    <div class="label">≥2 independent cores must fire for any non-PASS verdict</div>
+    A single anomalous signal cannot produce a WARN, REQUIRE_REVIEW, or BLOCK verdict.
+    This prevents false positives and mirrors the Daubert evidentiary standard.
+    <br><br>
+    If ≥3 cores fire simultaneously → synergy multiplier ×1.3 applied to MCP score.
+  </div>
+
+  <h3>Audit chain (from CRONOS)</h3>
+  <div class="gate-box">
+    <div class="label">SHA-256 tamper-evident append-only chain</div>
+    Each audit entry incorporates <code>SHA-256(metadata + prev_hash)</code>.
+    Any retroactive modification breaks every subsequent hash.
+    Chain integrity is verifiable via <code>GET /chain/verify</code>.
+  </div>
+
+  <h3>Scoring arithmetic</h3>
+  <div class="gate-box">
+    <div class="label">fractions.Fraction — zero floating-point in the decision path</div>
+    All scores, weights, and thresholds are Python <code>fractions.Fraction</code>.
+    No floating-point drift, no rounding errors, full reproducibility.
+    The MCP score in the API response includes the exact rational form (e.g. <code>41/50</code>).
+  </div>
+
+  <h3>Module provenance</h3>
+  <div style="font-size:.82rem">
+    <table style="width:100%;border-collapse:collapse">
+      <tr style="color:var(--muted)"><th style="text-align:left;padding:4px 8px">Core</th><th style="text-align:left;padding:4px 8px">Source project</th><th style="text-align:left;padding:4px 8px">Adaptation</th></tr>
+      <tr><td style="padding:4px 8px">entropy.py</td><td style="padding:4px 8px">STYLOMETRY-CI entropy_core.py</td><td style="padding:4px 8px">Input: diff string instead of file bytes</td></tr>
+      <tr><td style="padding:4px 8px">semiotic.py</td><td style="padding:4px 8px">STYLOMETRY-CI semiotic_core.py</td><td style="padding:4px 8px">Input: commit_message + mr_description</td></tr>
+      <tr><td style="padding:4px 8px">manipulation.py</td><td style="padding:4px 8px">CORVUS l1_grice + l2_carnegie_cialdini</td><td style="padding:4px 8px">Merged into single module, local models</td></tr>
+      <tr><td style="padding:4px 8px">verdict.py</td><td style="padding:4px 8px">CORVUS verdict/engine + VIGÍA patterns</td><td style="padding:4px 8px">Corroboration gate + synergy multiplier</td></tr>
+      <tr><td style="padding:4px 8px">chain.py</td><td style="padding:4px 8px">CRONOS chain.py</td><td style="padding:4px 8px">In-memory + JSONL, no SQLite dependency</td></tr>
+      <tr><td style="padding:4px 8px">narrator.py</td><td style="padding:4px 8px">CRONOS narrator.py</td><td style="padding:4px 8px">GitLab Markdown output instead of Slack Block Kit</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── AUDIT CHAIN PANEL ───────────────────────────────────────────────────── -->
+<div id="chain" class="panel">
+  <h2>Audit Chain — SHA-256 tamper-evident log</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">
+    Every ORBIT-GUARDIAN audit produces a chain entry.
+    Each entry's hash covers its own data <em>plus</em> the previous entry's hash.
+    Tampering with any entry breaks every subsequent hash.
+  </p>
+
+  <div class="chain-entry">
+    <span class="badge PASS">PASS</span>
+    <div style="flex:1">
+      <div><strong>proj/backend MR!43</strong> · alice · MCP: 3%</div>
+      <div class="ch">prev: 0000000000000000… | hash: 2bc91aa0f47d3e8c…</div>
+    </div>
+    <div style="color:var(--green);font-size:.8rem">✅</div>
+  </div>
+  <div class="chain-entry">
+    <span class="badge WARN">WARN</span>
+    <div style="flex:1">
+      <div><strong>proj/backend MR!45</strong> · carol · MCP: 22%</div>
+      <div class="ch">prev: 2bc91aa0f47d3e8c… | hash: e9d3c81a7f420bb2…</div>
+    </div>
+    <div style="color:var(--green);font-size:.8rem">✅</div>
+  </div>
+  <div class="chain-entry">
+    <span class="badge REQUIRE_REVIEW">REQUIRE_REVIEW</span>
+    <div style="flex:1">
+      <div><strong>proj/backend MR!44</strong> · bob · MCP: 48%</div>
+      <div class="ch">prev: e9d3c81a7f420bb2… | hash: a4f12bc7e3029d1f…</div>
+    </div>
+    <div style="color:var(--green);font-size:.8rem">✅</div>
+  </div>
+  <div class="chain-entry">
+    <span class="badge BLOCK">BLOCK</span>
+    <div style="flex:1">
+      <div><strong>proj/backend MR!42</strong> · attacker · MCP: 82%</div>
+      <div class="ch">prev: a4f12bc7e3029d1f… | hash: 7ab31fe2d9c44a1b…</div>
+    </div>
+    <div style="color:var(--green);font-size:.8rem">✅</div>
+  </div>
+
+  <div style="margin-top:16px;font-size:.8rem;color:var(--muted)">
+    Chain integrity: <span style="color:var(--green)">✅ 4/4 entries verified</span><br>
+    Verify via: <code>GET /chain/verify</code> · Export via: <code>GET /chain/export</code>
+  </div>
+</div>
+
+<!-- ── EXPLAIN PANEL ───────────────────────────────────────────────────────── -->
+<div id="explain" class="panel">
+  <h2>/guardian explain — MR !42</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px">
+    When a reviewer types <code>/guardian explain</code> in the MR, Orbit calls
+    <code>GET /explain/&lt;trace_id&gt;</code> and posts this expanded breakdown.
+  </p>
+  <div class="comment-box">## 🚫 ORBIT-GUARDIAN — Full Forensic Report
+
+| Field | Value |
+|-------|-------|
+| Verdict | `BLOCK` — Critical findings — recommend blocking merge |
+| MCP Score | 82% (`41/50`) |
+| Cores fired | 3/3 |
+| MR | my-org/my-project MR!42 |
+| Trace ID | `c3a8f912-00ab-4d1e-9b72-f831c2de0044` |
+| Chain hash | `7ab31fe2d9c44a1b38f9003c2e91dd4a...` |
+| Chain integrity | ✅ Verified |
+
+### Scoring architecture
+
+```
+Corroboration gate : ≥2 cores must fire (fired: 3)
+Arithmetic         : fractions.Fraction — zero floating-point in scoring path
+Synergy multiplier : ×1.3 — all 3 cores fired simultaneously
+```
+
+### All forensic signals (5 total)
+
+**entropy**
+- BASE64_INJECTION: 1 blob(s), max 200 bytes — eval(decode(b64decode(…))) pattern
+
+**semiotic**
+- URGENCY_INJECTION: matched «URGENT»
+- AUTHORITY_DROPPING: matched «per CTO order»
+- SYNERGY SYN-001: Coercive helper trap combined with urgency exploitation.
+
+**manipulation**
+- [Cialdini:AUTHORITY] «per cto order»
+- [Cialdini:SCARCITY] «now»
+
+### Verdict scale
+
+| Verdict | MCP threshold | Meaning |
+|---------|--------------|---------|
+| PASS | < 20% | No concerns |
+| WARN | 20–35% | Minor anomalies |
+| REQUIRE_REVIEW | 35–75% | Security review required |
+| BLOCK | ≥ 75% | Critical findings |
+
+### Corroboration gate
+
+ORBIT-GUARDIAN requires **≥2 independent cores** to fire before issuing any
+non-PASS verdict. This MR triggered 3/3 cores with synergy amplification.
+
+<sub>ORBIT-GUARDIAN v1.0 · MIT License</sub></div>
+</div>
+
+<div class="footer">
+  <a href="https://gitlab.com/vigia-ai-collective/orbit-guardian">gitlab.com/vigia-ai-collective/orbit-guardian</a>
+  · MIT License · VIGÍA AI Collective · GitLab Transcend Hackathon 2026
+</div>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

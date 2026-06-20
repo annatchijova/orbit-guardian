@@ -11,7 +11,7 @@ Outputs:
 """
 
 from fractions import Fraction
-from typing import Dict, Any, List
+from typing import Any, Dict, List, Optional
 
 
 _VERDICT_EMOJI = {
@@ -49,6 +49,7 @@ def comment_md(
     mr_ref: str,
     cores_fired: int,
     total_cores: int,
+    devil_advocate: Optional[Dict] = None,
 ) -> str:
     """
     Generate the short MR comment posted by ORBIT-GUARDIAN.
@@ -77,11 +78,19 @@ def comment_md(
             lines.append(f"- … and {len(signals) - 10} more (see `/guardian explain`)")
         lines.append("")
 
+    if devil_advocate:
+        lines.append("")
+        lines.append("**Contrahipótesis** *(señal no confirmada — requiere revisión humana)*")
+        lines.append(f"> {devil_advocate['counter_hypothesis']}")
+        lines.append("")
+        lines.append(f"*Para falsificar: {devil_advocate['what_would_falsify']}*")
+        lines.append("")
+
     lines.append(action)
     lines.append("")
     lines.append(
         f"<sub>Trace `{trace_id[:12]}…` · Chain `{audit_hash[:16]}…` "
-        f"· [ORBIT-GUARDIAN](https://gitlab.com/vigia-ai-collective/orbit-guardian) "
+        f"· [ORBIT-GUARDIAN](https://gitlab.com/anna.tchijova/orbit-guardian) "
         f"v1.0 · Deterministic · No LLM in scoring path</sub>"
     )
 
@@ -98,6 +107,7 @@ def explain_md(
     cores_fired: int,
     total_cores: int,
     chain_ok: bool,
+    devil_advocate: Optional[Dict] = None,
 ) -> str:
     """
     Generate the expanded forensic breakdown for /guardian explain.
@@ -141,6 +151,20 @@ def explain_md(
             lines.append(f"- {sig}")
         lines.append("")
 
+    if devil_advocate:
+        lines += [
+            "### Contrahipótesis",
+            "",
+            f"**Señal dominante:** `{devil_advocate['dominant_signal']}`",
+            "",
+            f"**Explicación alternativa:** {devil_advocate['counter_hypothesis']}",
+            "",
+            f"**Para falsificar:** {devil_advocate['what_would_falsify']}",
+            "",
+            f"*{devil_advocate['note']}*",
+            "",
+        ]
+
     lines += [
         "### Verdict scale",
         "",
@@ -158,8 +182,8 @@ def explain_md(
         "standard: findings must be corroborated by independent evidence sources.",
         "",
         f"<sub>ORBIT-GUARDIAN v1.0 · Apache 2.0 → MIT · "
-        f"[gitlab.com/vigia-ai-collective/orbit-guardian]"
-        f"(https://gitlab.com/vigia-ai-collective/orbit-guardian)</sub>",
+        f"[gitlab.com/anna.tchijova/orbit-guardian]"
+        f"(https://gitlab.com/anna.tchijova/orbit-guardian)</sub>",
     ]
 
     return "\n".join(lines)

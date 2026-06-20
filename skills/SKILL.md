@@ -43,11 +43,21 @@ glab api projects/:id/merge_requests/:mr_iid/notes
 glab api projects/:id
 ```
 
+### Step 1b — (Optional) Index repo with Orbit Local for structural blast radius
+
+```bash
+# Requires orbit CLI (orbit-knowledge-graph v0.78.0+) installed locally.
+# This builds the structural graph used for blast_radius scoring.
+# Skip if orbit is not available — the other 3 cores run without it.
+orbit index <path-to-local-repo-clone>
+```
+
 ### Step 2 — Submit to ORBIT-GUARDIAN backend
 
 ```bash
 curl -s -X POST "${ORBIT_GUARDIAN_URL}/audit" \
   -H "Content-Type: application/json" \
+  -H "X-Orbit-Guardian-Secret: ${ORBIT_GUARDIAN_SHARED_SECRET}" \
   -d '{
     "mr_iid":          <MR IID>,
     "project_id":      <project numeric ID>,
@@ -68,7 +78,8 @@ curl -s -X POST "${ORBIT_GUARDIAN_URL}/audit" \
 Or use the convenience endpoint that fetches directly from GitLab:
 
 ```bash
-curl -s "${ORBIT_GUARDIAN_URL}/audit/gitlab?project_id=<id>&mr_iid=<iid>"
+curl -s "${ORBIT_GUARDIAN_URL}/audit/gitlab?project_id=<id>&mr_iid=<iid>" \
+  -H "X-Orbit-Guardian-Secret: ${ORBIT_GUARDIAN_SHARED_SECRET}"
 ```
 
 ### Step 3 — Post result as MR comment
@@ -148,4 +159,24 @@ in the decision path and no LLM in the scoring pipeline.
 ```bash
 ORBIT_GUARDIAN_URL=https://your-orbit-guardian-deployment.vercel.app
 GITLAB_TOKEN=<read_api + write_notes scope>
+ORBIT_GUARDIAN_SHARED_SECRET=<shared secret for X-Orbit-Guardian-Secret header>
 ```
+
+`ORBIT_GUARDIAN_SHARED_SECRET` is optional in dev/demo mode (the API will accept
+requests without authentication but will print a warning to stderr). Set it in
+any production deployment to prevent unauthorized use of your `GITLAB_TOKEN`.
+
+## GitLab Orbit integration
+
+This skill uses **GitLab Orbit Local** (CLI `orbit`, not Orbit Remote/MCP).
+Orbit Remote requires contributor access approval. Orbit Local is self-service.
+
+The `orbit index <repo_path>` command builds a local structural code graph
+used to compute **blast radius** (how many files call or extend a given file).
+This signal is combined with the other forensic cores — it never triggers a
+verdict in isolation.
+
+**Orbit Local does NOT provide:** git history, contributor patterns, or
+pipeline data. Those are Orbit Remote features.
+
+See README §GitLab Orbit Integration for full details and known limitations.

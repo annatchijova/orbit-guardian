@@ -2,7 +2,7 @@
 ORBIT-GUARDIAN — Pydantic models for the /audit API.
 """
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -37,6 +37,7 @@ class MRAuditResponse(BaseModel):
     cores_fired: int
     total_cores: int
     signals:     List[SignalDetail]
-    audit_hash:  str
-    comment_md:  str
-    chain_ok:    bool
+    audit_hash:      str
+    comment_md:      str
+    chain_ok:        bool
+    devil_advocate:  Optional[Dict[str, Any]] = None

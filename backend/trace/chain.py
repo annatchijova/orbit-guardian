@@ -46,6 +46,32 @@ class AuditChain:
     def __init__(self, log_path: Optional[Path] = None) -> None:
         self._entries: List[Dict[str, Any]] = []
         self._log_path = log_path
+        if log_path is not None and log_path.exists():
+            self._load_from_disk(log_path)
+
+    def _load_from_disk(self, log_path: Path) -> None:
+        """
+        Rebuild in-memory state from an existing JSONL log on startup.
+        Without this, every process restart silently resets the chain to
+        genesis while the file keeps growing — breaking the tamper-evident
+        continuity claim across restarts. Malformed lines are skipped and
+        reported via stderr rather than crashing startup; verify() will
+        still catch any resulting prev_hash discontinuity.
+        """
+        import sys
+        with open(log_path, "r", encoding="utf-8") as f:
+            for line_no, line in enumerate(f, start=1):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    self._entries.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    print(
+                        f"[AuditChain] WARNING: malformed line {line_no} in "
+                        f"{log_path} skipped: {exc}",
+                        file=sys.stderr,
+                    )
 
     def append(self, trace_id: str, mr_ref: str, verdict: str, mcp: str) -> str:
         """

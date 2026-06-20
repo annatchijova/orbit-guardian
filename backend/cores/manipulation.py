@@ -133,13 +133,22 @@ def _count_syllables(word: str) -> int:
     return max(count, 1)
 
 
-def _fog(text: str, words: List[str]) -> float:
+def _fog(text: str, words: List[str]) -> Fraction:
+    """
+    Gunning Fog Index, quantized to Fraction(round(raw * 1000), 1000)
+    immediately after the float computation. Declared precision: 3 decimal
+    places (±0.0005). The underlying formula requires floating-point division
+    (no rational equivalent practical here), so the float is contained here
+    and never escapes into the scoring path — all comparisons downstream
+    operate on the returned Fraction.
+    """
     sents = [s.strip() for s in re.split(r"[.!?]+", text.strip()) if s.strip()]
     sc = max(len(sents), 1)
     wc = max(len(words), 1)
     avg_sl = wc / sc
     complex_c = sum(1 for w in words if _count_syllables(w) >= 3)
-    return 0.4 * (avg_sl + 100 * complex_c / wc)
+    raw = 0.4 * (avg_sl + 100 * complex_c / wc)
+    return Fraction(round(raw * 1000), 1000)
 
 
 def _grice_score(text: str) -> tuple[Fraction, List[str]]:

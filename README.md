@@ -78,9 +78,11 @@ Detects social engineering across commit message, description, and review commen
 
 ## Corroboration gate
 
-**≥2 independent cores must fire** before ORBIT-GUARDIAN issues any non-PASS verdict.
+**≥2 independent cores must fire** before ORBIT-GUARDIAN issues a full verdict.
 
-A single anomalous signal cannot produce a warning — this prevents false positives and mirrors the Daubert evidentiary standard used in forensic science.
+A single core firing is **not silently suppressed to PASS** — instead, its score is damped by a 0.6× corroboration penalty (graduated, not a hard zero). This mirrors VIGÍA's Noisy-OR confidence penalty for evidence from fewer than the required number of independent sources.
+
+Ceiling property: a single core — however severe — can reach at most `REQUIRE_REVIEW`, never `BLOCK`, without a second independent source corroborating it.
 
 When ≥3 cores fire simultaneously, a **synergy multiplier of ×1.3** is applied.
 
@@ -121,7 +123,57 @@ glab api POST /notes  → MR comment posted
 ### Scoring arithmetic
 
 All scores, weights, and thresholds use Python `fractions.Fraction`.  
-**Zero floating-point in the decision path.** Full reproducibility, no rounding drift.
+**Zero floating-point in the scoring decision path.** Full reproducibility, no rounding drift.
+
+---
+
+## GitLab Orbit Integration
+
+ORBIT-GUARDIAN uses **GitLab Orbit Local** (CLI `orbit`, `orbit-knowledge-graph` v0.78.0), not Orbit Remote/MCP. Orbit Remote requires contributor access approval which is not guaranteed within the hackathon submission window. Orbit Local is self-service and explicitly permitted by the hackathon rules ("via the API, CLI, or skill interface").
+
+### What Orbit Local provides
+
+`orbit index <repo_path>` builds a static code graph (definitions, imports, calls, inheritance) stored in a local DuckDB database at `~/.orbit/graph.duckdb`. It does not provide git history, contributor patterns, or pipeline data — those are Orbit Remote features.
+
+### Blast radius signal
+
+`orbit_graph.blast_radius(project_id, file_path)` counts **how many distinct files contain a Definition that CALLS or EXTENDS a Definition living in `file_path`**, scoped to `project_id`. This measures structural impact: if a file has high blast radius, changes to it affect many other files.
+
+Blast radius for `backend/cores/verdict.py` in this repo: **0** (all cross-file calls in Python projects route through `ImportedSymbol` intermediaries, not `Definition→Definition` edges — see Known Limitations). Blast radius for class inheritance cross-file (`EXTENDS Definition→Definition`) works correctly, as verified by the integration test fixture.
+
+### How blast radius is used in scoring
+
+The blast radius signal is intended as a combinatorial factor: a file with high blast radius AND urgency/manipulation signals from other cores is a stronger finding than urgency alone. It is never used as a standalone signal that can trigger any verdict by itself.
+
+### Known Limitations
+
+**`_fog()` in `manipulation.py`:** The Gunning Fog Index uses floating-point arithmetic internally (`math.log2` is not involved, but division produces floats). The result is immediately quantized to `Fraction(round(raw * 1000), 1000)` — declared precision ±0.0005 — before any threshold comparison. The float never escapes into the scoring path.
+
+**`_shannon_bytes()` in `entropy.py`:** Shannon entropy uses `math.log2` (float). The raw value is quantized to `Fraction(int(entropy * 10000), 10000)` before any comparison. The float is contained. **Note:** the docstring claim "zero floating-point in the scoring path" in both these files should be read as "zero floating-point in threshold comparisons and verdict arithmetic," not as "no float ever computed anywhere." The float computation is unavoidable for logarithmic formulas; the containment boundary is the explicit quantization step.
+
+**Blast radius — `source_kind='File'` excluded:** Module-level callers (`source_kind='File'`, ~5% of CALLS edges) are not counted in blast_radius. This is deliberate. In Python projects, cross-file function calls often produce `Definition CALLS ImportedSymbol` edges (not `Definition CALLS Definition`), so blast_radius in pure Python repos primarily measures class inheritance (`EXTENDS`) across files.
+
+**`~/.orbit/graph.duckdb` is a shared database** for all repos indexed on this machine. Every query in `orbit_graph.py` filters by `project_id` explicitly. Never run a raw query against `gl_definition` or `gl_edge` without a `project_id` filter.
+
+---
+
+## Running tests
+
+```bash
+cd backend
+python3 -m pytest tests/ -v
+```
+
+48 tests covering all forensic cores, verdict engine, audit chain, devil advocate, and Orbit integration.
+
+For a standalone determinism check (no pytest knowledge required):
+
+```bash
+cd backend
+python3 check_determinism.py
+```
+
+Exit code 0 = all deterministic. Exit code 1 = violation found.
 
 ---
 
@@ -130,7 +182,7 @@ All scores, weights, and thresholds use Python `fractions.Fraction`.
 ### 1. Deploy the backend
 
 ```bash
-git clone https://gitlab.com/vigia-ai-collective/orbit-guardian
+git clone https://gitlab.com/anna.tchijova/orbit-guardian
 cd orbit-guardian
 
 pip install -r requirements.txt
@@ -165,15 +217,17 @@ The skill activates automatically when:
 
 ```bash
 cd backend
-python3 -m pytest tests/test_determinism.py -v
+python3 -m pytest tests/ -v
 ```
 
-28 tests covering:
-- EntropyCore (5 tests): clean diff, base64 detection, determinism
+48 tests covering:
+- EntropyCore (6 tests): clean diff, base64 detection, determinism, `_shannon_bytes` determinism
 - SemioticCore (7 tests): urgency, authority, negation suppression, synergy
 - ManipulationCore (6 tests): Grice violations, Cialdini patterns, determinism
-- VerdictEngine (6 tests): corroboration gate, threshold mapping, synergy multiplier, Fraction types
-- AuditChain (4 tests): append, verify, tamper detection, genesis hash
+- VerdictEngine (7 tests): corroboration gate (graduated penalty), regression lock for BASE64+single-core false negative, threshold mapping, synergy multiplier, Fraction types
+- DevilAdvocate (9 tests): PASS→None, non-PASS→populated dict, signal mapping, engine integration
+- AuditChain (5 tests): append, verify, tamper detection, genesis hash, disk reload continuity
+- OrbitGraph (8 tests): reindex, resolve_project_id, blast_radius against real fixture
 
 ---
 

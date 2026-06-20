@@ -14,15 +14,34 @@ Endpoints:
   GET  /health           Liveness check
 """
 
+import hmac
+import os
+import sys
 import uuid
 from fractions import Fraction
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from models import MRAuditRequest, MRAuditResponse, SignalDetail
+
+_SHARED_SECRET = os.getenv("ORBIT_GUARDIAN_SHARED_SECRET", "")
+if not _SHARED_SECRET:
+    print(
+        "[ORBIT-GUARDIAN] WARNING: ORBIT_GUARDIAN_SHARED_SECRET no está "
+        "configurado. La API acepta requests sin autenticación. No expongas "
+        "este deployment públicamente en este estado.",
+        file=sys.stderr,
+    )
+
+
+def _check_auth(provided: Optional[str]) -> None:
+    if not _SHARED_SECRET:
+        return  # modo dev/demo explícitamente sin auth, con warning en logs
+    if not provided or not hmac.compare_digest(provided, _SHARED_SECRET):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Orbit-Guardian-Secret")
 from cores import entropy, semiotic, manipulation, verdict as verdict_engine
 from trace.chain import AuditChain
 from trace.narrator import comment_md, explain_md
@@ -39,13 +58,16 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
+    # allow_origins=["*"] is a deliberate decision, not an oversight:
+    # GitLab Duo Agent Platform's outbound IP range is not fixed, so we
+    # cannot restrict to a known origin. Authentication is handled via
+    # the X-Orbit-Guardian-Secret header instead.
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # In-memory audit chain (persisted to JSONL if AUDIT_LOG env var set)
-import os
 _log_path = Path(os.getenv("AUDIT_LOG", "audit_chain.jsonl"))
 _chain = AuditChain(log_path=_log_path)
 
@@ -76,7 +98,7 @@ def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
     cores = [e_result, s_result, m_result]
 
     # ── Verdict engine ────────────────────────────────────────────────────────
-    v, mcp, all_signals, audit_hash = verdict_engine.compute(cores, trace_id)
+    v, mcp, all_signals, audit_hash, da = verdict_engine.compute(cores, trace_id)
 
     # ── Seal in chain ─────────────────────────────────────────────────────────
     entry_hash = _chain.append(
@@ -98,6 +120,7 @@ def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
         mr_ref=mr_ref,
         cores_fired=cores_fired,
         total_cores=TOTAL_CORES,
+        devil_advocate=da,
     )
 
     # ── Store for /explain lookups ────────────────────────────────────────────
@@ -105,6 +128,7 @@ def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
         "verdict": v, "mcp": mcp, "signals": all_signals,
         "audit_hash": audit_hash, "mr_ref": mr_ref,
         "cores_fired": cores_fired, "chain_ok": chain_ok,
+        "devil_advocate": da,
     }
 
     return MRAuditResponse(
@@ -119,16 +143,22 @@ def _run_audit(req: MRAuditRequest) -> MRAuditResponse:
         audit_hash=audit_hash,
         comment_md=comment,
         chain_ok=chain_ok,
+        devil_advocate=da,
     )
 
 
 @app.post("/audit", response_model=MRAuditResponse, summary="Run forensic audit on MR payload")
-async def audit(req: MRAuditRequest) -> MRAuditResponse:
+async def audit(
+    req: MRAuditRequest,
+    x_orbit_guardian_secret: Optional[str] = Header(None),
+) -> MRAuditResponse:
     """
     Run ORBIT-GUARDIAN forensic audit.
     Accepts full MR payload (diff, commit message, description, comments).
     Returns verdict, MCP score, forensic signals, and audit chain hash.
+    Requires X-Orbit-Guardian-Secret header when ORBIT_GUARDIAN_SHARED_SECRET is set.
     """
+    _check_auth(x_orbit_guardian_secret)
     return _run_audit(req)
 
 
@@ -137,11 +167,17 @@ async def audit(req: MRAuditRequest) -> MRAuditResponse:
     response_model=MRAuditResponse,
     summary="Fetch MR from GitLab then audit",
 )
-async def audit_from_gitlab(project_id: int, mr_iid: int) -> MRAuditResponse:
+async def audit_from_gitlab(
+    project_id: int,
+    mr_iid: int,
+    x_orbit_guardian_secret: Optional[str] = Header(None),
+) -> MRAuditResponse:
     """
     Convenience endpoint: fetch MR data from GitLab API, then run audit.
     Requires GITLAB_TOKEN environment variable.
+    Requires X-Orbit-Guardian-Secret header when ORBIT_GUARDIAN_SHARED_SECRET is set.
     """
+    _check_auth(x_orbit_guardian_secret)
     try:
         from orbit_client import build_audit_request_from_gitlab
         data = build_audit_request_from_gitlab(project_id, mr_iid)
@@ -171,6 +207,7 @@ async def explain(trace_id: str) -> Dict[str, Any]:
         cores_fired=record["cores_fired"],
         total_cores=TOTAL_CORES,
         chain_ok=record["chain_ok"],
+        devil_advocate=record.get("devil_advocate"),
     )
     return {"trace_id": trace_id, "explain_md": md, **record}
 

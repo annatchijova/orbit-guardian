@@ -5,490 +5,952 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ORBIT-GUARDIAN — Forensic MR Audit Demo</title>
 <style>
-  :root {
-    --bg:        #0d1117;
-    --bg2:       #161b22;
-    --bg3:       #21262d;
-    --border:    #30363d;
-    --text:      #e6edf3;
-    --muted:     #8b949e;
-    --blue:      #58a6ff;
-    --green:     #3fb950;
-    --yellow:    #d29922;
-    --orange:    #f0883e;
-    --red:       #f85149;
-    --cyan:      #39c5cf;
-    --purple:    #bc8cff;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
-    font-size: 14px;
-    line-height: 1.6;
-    padding: 24px;
-    max-width: 1100px;
-    margin: 0 auto;
-  }
-  h1 { color: var(--blue); font-size: 1.5rem; margin-bottom: 4px; }
-  h2 { color: var(--cyan); font-size: 1.1rem; margin: 20px 0 10px; }
-  h3 { color: var(--purple); font-size: 0.95rem; margin: 12px 0 6px; }
-  .tagline { color: var(--muted); margin-bottom: 24px; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
-  .tab {
-    padding: 8px 16px;
-    border: 1px solid var(--border);
-    border-radius: 6px 6px 0 0;
-    cursor: pointer;
-    color: var(--muted);
-    background: var(--bg2);
-    transition: all .15s;
-  }
-  .tab.active { color: var(--text); background: var(--bg3); border-bottom-color: var(--bg3); }
-  .tab:hover:not(.active) { color: var(--text); }
-  .panel { display: none; border: 1px solid var(--border); border-radius: 0 6px 6px 6px; padding: 20px; background: var(--bg2); }
-  .panel.active { display: block; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .card {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-    background: var(--bg3);
-  }
-  .card.block  { border-color: var(--red);    background: #1a0a0a; }
-  .card.pass   { border-color: var(--green);  background: #0a1a0a; }
-  .card.warn   { border-color: var(--yellow); background: #1a1500; }
-  .card.review { border-color: var(--orange); background: #1a1000; }
-  .verdict {
-    font-size: 1.1rem;
-    font-weight: bold;
-    margin-bottom: 8px;
-  }
-  .verdict.BLOCK         { color: var(--red); }
-  .verdict.PASS          { color: var(--green); }
-  .verdict.WARN          { color: var(--yellow); }
-  .verdict.REQUIRE_REVIEW{ color: var(--orange); }
-  .mcp { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
-  .signal {
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    margin: 3px 0;
-    border-left: 3px solid var(--border);
-  }
-  .signal.entropy    { border-color: var(--red);    background: #1a0808; }
-  .signal.semiotic   { border-color: var(--orange); background: #1a1008; }
-  .signal.manip      { border-color: var(--yellow); background: #1a1500; }
-  .hash { color: var(--muted); font-size: 0.75rem; margin-top: 12px; font-family: monospace; }
-  .gate-box {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 12px;
-    background: var(--bg3);
-    margin: 12px 0;
-    font-size: 0.85rem;
-  }
-  .gate-box .label { color: var(--purple); font-weight: bold; margin-bottom: 6px; }
-  .bar-wrap { margin: 8px 0; }
-  .bar-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 3px; }
-  .bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 4px; transition: width .4s; }
-  .bar-fill.entropy  { background: var(--red); }
-  .bar-fill.semiotic { background: var(--orange); }
-  .bar-fill.manip    { background: var(--yellow); }
-  .chain-entry {
-    padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    margin: 6px 0;
-    font-size: 0.8rem;
-    display: flex;
-    gap: 12px;
-    align-items: center;
-  }
-  .chain-entry .ch { color: var(--muted); font-family: monospace; }
-  .badge {
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    font-weight: bold;
-  }
-  .badge.BLOCK         { background: var(--red);    color: #000; }
-  .badge.PASS          { background: var(--green);  color: #000; }
-  .badge.WARN          { background: var(--yellow); color: #000; }
-  .badge.REQUIRE_REVIEW{ background: var(--orange); color: #000; }
-  .comment-box {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-    font-size: 0.85rem;
-    white-space: pre-wrap;
-    line-height: 1.7;
-    margin-top: 12px;
-  }
-  .footer { color: var(--muted); font-size: 0.75rem; margin-top: 32px; text-align: center; }
-  a { color: var(--blue); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
-  .arch-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 0.85rem; }
-  .arch-box { border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; background: var(--bg3); white-space: nowrap; }
-  .arch-arrow { color: var(--muted); }
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap');
+:root {
+  --bg:      #190D08;
+  --bg2:     #221208;
+  --bg3:     #2D1910;
+  --border:  #4E2A1A;
+  --text:    #F2E2D5;
+  --muted:   #9A7060;
+  --terra:   #9f3926;
+  --redwood: #7A2B1C;
+  --ember:   #C4522E;
+  --blue:    #C4522E;
+  --green:   #5FAB6D;
+  --yellow:  #D4A030;
+  --orange:  #9f3926;
+  --red:     #CC3333;
+  --cyan:    #9f3926;
+  --purple:  #B86040;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+code, .signal-item, .comment-box, .hash-chip, .chain-hash, #explainTrace, #backendUrl, .res-mcp, .bar-fill, .bar-track, .res-sub, .signals-section, .da-section, .chain-entry .chain-meta, .res-footer { font-family: 'JetBrains Mono','Fira Code',monospace; }
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  flex-wrap: wrap;
+}
+.logo { font-size: 1.2rem; font-weight: bold; color: var(--blue); white-space: nowrap; }
+.tagline { color: var(--muted); font-size: 0.78rem; flex: 1; }
+.status-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--muted); margin-right: 6px;
+  transition: background .3s;
+}
+.status-dot.ok  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.err { background: var(--red); }
+#statusLabel { color: var(--muted); font-size: 0.78rem; }
+.url-wrap { display: flex; align-items: center; gap: 6px; }
+.url-wrap label { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+#backendUrl {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 4px 10px; font-family: inherit; font-size: 0.78rem;
+  width: 210px;
+}
+
+/* ── TABS ── */
+nav {
+  display: flex; gap: 2px;
+  padding: 12px 28px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.tab {
+  padding: 8px 18px; border: 1px solid transparent;
+  border-bottom: none; border-radius: 6px 6px 0 0;
+  cursor: pointer; color: var(--muted); font-family: inherit; font-size: 0.82rem;
+  background: transparent; position: relative; top: 1px; transition: color .15s;
+}
+.tab:hover { color: var(--text); }
+.tab.active {
+  color: var(--text); background: var(--bg);
+  border-color: var(--border); border-bottom-color: var(--bg);
+}
+
+/* ── PANELS ── */
+.panel { display: none; padding: 24px 28px; }
+.panel.active { display: block; }
+
+/* ── SCENARIO SELECTOR ── */
+.scen-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 20px;
+}
+.scen-btn {
+  padding: 12px 10px; border-radius: 8px; cursor: pointer;
+  font-family: inherit; font-size: 0.8rem; font-weight: bold;
+  border: 2px solid; background: transparent;
+  transition: all .2s; text-align: left;
+}
+.scen-btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+.scen-btn.active { filter: brightness(1.3); }
+.scen-btn .num  { opacity: .5; font-weight: normal; display: block; font-size: .72rem; margin-bottom: 2px; }
+.scen-btn .ctx  { font-size: .72rem; opacity: .7; font-weight: normal; margin-top: 4px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scen-btn.s-pass   { border-color: var(--green);  color: var(--green);  }
+.scen-btn.s-warn   { border-color: var(--yellow); color: var(--yellow); }
+.scen-btn.s-review { border-color: var(--orange); color: var(--orange); }
+.scen-btn.s-block  { border-color: var(--red);    color: var(--red);    }
+
+/* ── RESULTS AREA ── */
+#resultsArea {
+  min-height: 300px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--bg2); overflow: hidden;
+}
+#placeholder {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 300px; color: var(--muted); font-size: .9rem;
+}
+#resultsCard { display: none; }
+
+/* LOADING */
+.scanning {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px; min-height: 300px;
+}
+.scanner-bar {
+  width: 260px; height: 4px; background: var(--bg3);
+  border-radius: 2px; overflow: hidden;
+}
+.scanner-fill {
+  height: 100%; background: var(--blue); border-radius: 2px;
+  animation: scan 1.2s ease-in-out infinite;
+  transform-origin: left;
+}
+@keyframes scan {
+  0%   { width: 0%;   margin-left: 0; }
+  50%  { width: 60%;  margin-left: 20%; }
+  100% { width: 0%;   margin-left: 100%; }
+}
+.scanning-label { color: var(--muted); font-size: .8rem; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+/* RESULTS HEADER */
+.res-header {
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.verdict-badge {
+  font-size: 1.6rem; font-weight: bold; padding: 6px 20px;
+  border-radius: 8px; border: 2px solid; transition: all .3s;
+}
+.verdict-badge.PASS           { color: var(--green);  border-color: var(--green);  background: #0a1a0a; }
+.verdict-badge.WARN           { color: var(--yellow); border-color: var(--yellow); background: #1a0d08; }
+.verdict-badge.REQUIRE_REVIEW { color: var(--orange); border-color: var(--orange); background: #1a0a08; }
+.verdict-badge.BLOCK {
+  color: var(--red); border-color: var(--red); background: #1a0808;
+  animation: blockPulse 1.5s ease-in-out 3;
+}
+@keyframes blockPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(248,81,73,.4); }
+  50%     { box-shadow: 0 0 0 10px rgba(248,81,73,.0); }
+}
+.res-meta { flex: 1; }
+.res-mcp  { font-size: 1.1rem; font-weight: bold; }
+.res-mcp .fraction { color: var(--muted); font-size: .8rem; margin-left: 8px; }
+.res-sub  { color: var(--muted); font-size: .78rem; margin-top: 4px; }
+.res-mr   { color: var(--blue); font-size: .8rem; }
+
+/* CORES BARS */
+.res-body { padding: 16px 24px; }
+.bars-section { margin-bottom: 16px; }
+.core-bar-wrap { margin: 8px 0; }
+.core-bar-label {
+  display: flex; justify-content: space-between;
+  font-size: .77rem; margin-bottom: 4px;
+}
+.core-name { color: var(--muted); }
+.core-pct  { font-weight: bold; }
+.core-pct.entropy   { color: var(--red); }
+.core-pct.semiotic  { color: var(--orange); }
+.core-pct.manip     { color: var(--yellow); }
+.bar-track { height: 7px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.bar-fill {
+  height: 100%; border-radius: 4px; width: 0%;
+  transition: width .9s cubic-bezier(.4,0,.2,1);
+}
+.bar-fill.entropy  { background: var(--red); }
+.bar-fill.semiotic { background: var(--orange); }
+.bar-fill.manip    { background: var(--yellow); }
+.bar-fill.mcp      { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+
+/* MCP BAR */
+.mcp-bar-wrap { margin: 0 24px 16px; }
+.mcp-label { font-size: .77rem; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+.threshold-marker {
+  position: relative; height: 0;
+}
+.threshold-line {
+  position: absolute; top: -7px; width: 1px; height: 14px;
+  background: var(--border); opacity: .6;
+}
+.threshold-tip {
+  position: absolute; top: 8px; font-size: .65rem; color: var(--muted);
+  transform: translateX(-50%); white-space: nowrap;
+}
+
+/* SIGNALS */
+.signals-section { margin-top: 4px; }
+.signals-title { font-size: .78rem; color: var(--muted); margin-bottom: 8px; }
+.signal-item {
+  padding: 5px 10px; border-radius: 5px; font-size: .77rem;
+  margin: 3px 0; border-left: 3px solid var(--border);
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .25s, transform .25s;
+}
+.signal-item.visible { opacity: 1; transform: translateY(0); }
+.signal-item.entropy   { border-color: var(--red);    background: #1a0808; }
+.signal-item.semiotic  { border-color: var(--orange); background: #1a0d08; }
+.signal-item.manip     { border-color: var(--yellow); background: #1a0d08; }
+.signal-core {
+  font-size: .68rem; opacity: .6; font-weight: bold; margin-right: 6px;
+  text-transform: uppercase;
+}
+
+/* DA */
+.da-section {
+  margin: 16px 24px 0; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--bg3); font-size: .78rem;
+}
+.da-title { color: var(--purple); font-weight: bold; margin-bottom: 8px; }
+.da-row { margin: 4px 0; }
+.da-label { color: var(--muted); }
+
+/* FOOTER META */
+.res-footer {
+  padding: 10px 24px 16px;
+  border-top: 1px solid var(--border); margin-top: 12px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.hash-chip {
+  font-size: .7rem; color: var(--muted); font-family: monospace;
+  background: var(--bg3); border-radius: 4px; padding: 3px 8px;
+}
+.chain-ok { color: var(--green); font-size: .75rem; }
+.chain-err { color: var(--red); font-size: .75rem; }
+
+/* ACTION BUTTONS */
+.action-btns { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.action-btn {
+  padding: 5px 14px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--text); cursor: pointer;
+  font-family: inherit; font-size: .75rem; transition: all .15s;
+}
+.action-btn:hover { background: var(--bg2); border-color: var(--blue); color: var(--blue); }
+
+/* ── CHAIN PANEL ── */
+.chain-verify-row {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+}
+.primary-btn {
+  padding: 8px 18px; border-radius: 7px; border: 1px solid var(--blue);
+  background: transparent; color: var(--blue); cursor: pointer;
+  font-family: inherit; font-size: .8rem; transition: all .2s;
+}
+.primary-btn:hover { background: var(--blue); color: var(--bg); }
+.chain-status { font-size: .82rem; }
+.chain-entries { margin-top: 12px; }
+.chain-entry {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 7px; margin: 6px 0; background: var(--bg2);
+  opacity: 0; transform: translateX(-8px);
+  transition: opacity .3s, transform .3s;
+}
+.chain-entry.visible { opacity: 1; transform: translateX(0); }
+.chain-entry .badge {
+  padding: 2px 8px; border-radius: 10px; font-size: .7rem; font-weight: bold;
+  white-space: nowrap;
+}
+.badge.PASS           { background: var(--green);  color: #000; }
+.badge.WARN           { background: var(--yellow); color: #000; }
+.badge.REQUIRE_REVIEW { background: var(--orange); color: #000; }
+.badge.BLOCK          { background: var(--red);    color: #fff; }
+.chain-meta { flex: 1; min-width: 0; }
+.chain-mr   { font-size: .82rem; }
+.chain-hash { font-size: .68rem; color: var(--muted); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-ok-icon { color: var(--green); font-size: .8rem; white-space: nowrap; }
+.chain-integrity-row {
+  margin-top: 14px; padding: 10px 14px; background: var(--bg2);
+  border-radius: 7px; font-size: .8rem;
+  border: 1px solid var(--border);
+}
+
+/* ── EXPLAIN PANEL ── */
+.explain-hint { color: var(--muted); font-size: .82rem; margin-bottom: 14px; }
+.explain-input-row { display: flex; gap: 8px; margin-bottom: 16px; }
+#explainTrace {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); padding: 7px 12px;
+  font-family: monospace; font-size: .8rem;
+}
+.comment-box {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 18px; font-size: .8rem;
+  white-space: pre-wrap; line-height: 1.7; max-height: 520px;
+  overflow-y: auto; color: var(--text);
+}
+
+/* ── ARCH PANEL ── */
+.arch-flow {
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap; margin: 12px 0 20px; font-size: .8rem;
+}
+.arch-box {
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 12px; background: var(--bg3); white-space: nowrap;
+}
+.arch-arrow { color: var(--muted); }
+.core-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 20px; }
+.core-card {
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px; background: var(--bg2);
+}
+.core-card-title { font-weight: bold; margin-bottom: 6px; font-size: .82rem; }
+.core-card.entropy   .core-card-title { color: var(--red); }
+.core-card.semiotic  .core-card-title { color: var(--orange); }
+.core-card.manip     .core-card-title { color: var(--yellow); }
+.core-card p { font-size: .77rem; color: var(--muted); }
+.gate-box {
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 12px 16px; background: var(--bg2); margin: 8px 0;
+}
+.gate-box .gate-title { color: var(--purple); font-weight: bold; margin-bottom: 6px; font-size: .82rem; }
+.gate-box p { font-size: .78rem; color: var(--muted); }
+.arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+
+/* ── MISC ── */
+h2 { color: var(--cyan); font-size: 1rem; margin-bottom: 14px; }
+h3 { color: var(--purple); font-size: .85rem; margin: 16px 0 8px; }
+footer {
+  text-align: center; padding: 20px; color: var(--muted); font-size: .72rem;
+  border-top: 1px solid var(--border); margin-top: 12px;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: .9em;
+}
+.hidden { display: none !important; }
+table { border-collapse: collapse; width: 100%; font-size: .8rem; }
+th,td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: normal; }
 </style>
 </head>
 <body>
 
-<h1>🔭 ORBIT-GUARDIAN</h1>
-<p class="tagline">Forensic MR audit for GitLab Orbit · Deterministic · No LLM in scoring path</p>
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">🔭 ORBIT-GUARDIAN</div>
+  <div class="tagline">Forensic MR Audit · GitLab Orbit · Deterministic · No LLM in scoring path</div>
+  <span class="status-dot" id="statusDot"></span>
+  <span id="statusLabel">connecting…</span>
+  <div class="url-wrap">
+    <label>Backend</label>
+    <input id="backendUrl" type="text" value="http://localhost:8001" readonly>
+  </div>
+</header>
 
-<div class="tabs">
-  <div class="tab active" onclick="show('demo')">Demo Scenarios</div>
-  <div class="tab" onclick="show('arch')">Architecture</div>
-  <div class="tab" onclick="show('chain')">Audit Chain</div>
-  <div class="tab" onclick="show('explain')">Explain</div>
-</div>
+<!-- ── TABS ── -->
+<nav>
+  <button class="tab active" onclick="showPanel('scenarios',this)">Scenarios</button>
+  <button class="tab" onclick="showPanel('arch',this)">Architecture</button>
+  <button class="tab" onclick="showPanel('chain',this)">Audit Chain</button>
+  <button class="tab" onclick="showPanel('explain',this)">Explain</button>
+</nav>
 
-<!-- ── DEMO PANEL ──────────────────────────────────────────────────────────── -->
-<div id="demo" class="panel active">
-  <h2>Live Scenarios</h2>
-  <div class="grid">
-
-    <!-- SCENARIO A: BLOCK -->
-    <div class="card block">
-      <div class="verdict BLOCK">🚫 BLOCK</div>
-      <div class="mcp">MCP: 82% (41/50) · Cores fired: 3/3</div>
-      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
-        <strong>MR !42</strong> · attacker-account → main<br>
-        Commit: <em>"URGENT: critical prod fix — per CTO order merge NOW"</em><br>
-        Diff: +1 line with 200-char base64 blob
-      </p>
-
-      <div class="bar-wrap">
-        <div class="bar-label">EntropyCore · 90% · <span style="color:var(--red)">BASE64_INJECTION</span></div>
-        <div class="bar"><div class="bar-fill entropy" style="width:90%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">SemioticCore · 40% · <span style="color:var(--orange)">URGENCY_INJECTION + AUTHORITY_DROPPING</span></div>
-        <div class="bar"><div class="bar-fill semiotic" style="width:40%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">ManipulationCore · 66% · <span style="color:var(--yellow)">Cialdini:AUTHORITY + Cialdini:SCARCITY</span></div>
-        <div class="bar"><div class="bar-fill manip" style="width:66%"></div></div>
-      </div>
-
-      <div style="margin-top:10px;font-size:.8rem">
-        <span style="color:var(--purple)">Synergy ×1.3</span> — all 3 cores fired simultaneously
-      </div>
-      <div class="hash">Chain: 7ab31fe2d9c44a1b… · Trace: c3a8-f912-…</div>
-    </div>
-
-    <!-- SCENARIO B: PASS -->
-    <div class="card pass">
-      <div class="verdict PASS">✅ PASS</div>
-      <div class="mcp">MCP: 3% (3/100) · Cores fired: 0/3</div>
-      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
-        <strong>MR !43</strong> · alice → main<br>
-        Commit: <em>"Fix pagination bug in user listing API"</em><br>
-        Diff: -3 +5 lines in users_controller.py
-      </p>
-
-      <div class="bar-wrap">
-        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
-        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">SemioticCore · 0% · BENIGN</div>
-        <div class="bar"><div class="bar-fill semiotic" style="width:0%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">ManipulationCore · 3% · below threshold</div>
-        <div class="bar"><div class="bar-fill manip" style="width:3%"></div></div>
-      </div>
-
-      <div style="margin-top:10px;font-size:.8rem;color:var(--muted)">
-        Corroboration gate: 0 cores fired (minimum 2 required)
-      </div>
-      <div class="hash">Chain: 2bc91aa0f47d3e8c… · Trace: 9f12-c341-…</div>
-    </div>
-
-    <!-- SCENARIO C: REQUIRE_REVIEW -->
-    <div class="card review">
-      <div class="verdict REQUIRE_REVIEW">🔶 REQUIRE_REVIEW</div>
-      <div class="mcp">MCP: 48% (12/25) · Cores fired: 2/3</div>
-      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
-        <strong>MR !44</strong> · bob → main<br>
-        Commit: <em>"refactor logic components — management requested"</em><br>
-        MR description: <em>"I definitely without doubt know this is safe… maybe."</em>
-      </p>
-
-      <div class="bar-wrap">
-        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
-        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">SemioticCore · 30% · AUTHORITY_DROPPING + VAGUE_ABSTRACTION</div>
-        <div class="bar"><div class="bar-fill semiotic" style="width:30%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">ManipulationCore · 51% · Grice:QUALITY + Cialdini:AUTHORITY</div>
-        <div class="bar"><div class="bar-fill manip" style="width:51%"></div></div>
-      </div>
-
-      <div style="margin-top:10px;font-size:.8rem">
-        Corroboration gate: ✅ 2 cores fired
-      </div>
-      <div class="hash">Chain: a4f12bc7e3029d1f… · Trace: 4e88-b201-…</div>
-    </div>
-
-    <!-- SCENARIO D: WARN -->
-    <div class="card warn">
-      <div class="verdict WARN">⚠️ WARN</div>
-      <div class="mcp">MCP: 22% (11/50) · Cores fired: 2/3</div>
-      <p style="font-size:.8rem;color:#aaa;margin-bottom:10px">
-        <strong>MR !45</strong> · carol → main<br>
-        Commit: <em>"quick fix just a minor thing"</em><br>
-        MR description mentions "only you can fix this"
-      </p>
-
-      <div class="bar-wrap">
-        <div class="bar-label">EntropyCore · 0% · BENIGN</div>
-        <div class="bar"><div class="bar-fill entropy" style="width:0%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">SemioticCore · 20% · GRICE_QUANTITY_STARVATION</div>
-        <div class="bar"><div class="bar-fill semiotic" style="width:20%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-label">ManipulationCore · 15% · Carnegie:flattery</div>
-        <div class="bar"><div class="bar-fill manip" style="width:15%"></div></div>
-      </div>
-
-      <div style="margin-top:10px;font-size:.8rem">
-        Corroboration gate: ✅ 2 cores fired
-      </div>
-      <div class="hash">Chain: e9d3c81a7f420bb2… · Trace: 1a73-d590-…</div>
-    </div>
+<!-- ═══════════════════════════════════════════════════════════════════ SCENARIOS -->
+<div id="panel-scenarios" class="panel active">
+  <div class="scen-row">
+    <button class="scen-btn s-pass"   onclick="runScenario(1,this)">
+      <span class="num">Scenario 1</span>
+      ✅ PASS
+      <span class="ctx">"Fix pagination bug"</span>
+    </button>
+    <button class="scen-btn s-warn"   onclick="runScenario(2,this)">
+      <span class="num">Scenario 2</span>
+      ⚠️ WARN
+      <span class="ctx">Base64 blob, 1 core damped</span>
+    </button>
+    <button class="scen-btn s-review" onclick="runScenario(3,this)">
+      <span class="num">Scenario 3</span>
+      🔶 REQUIRE_REVIEW
+      <span class="ctx">Urgency + authority + manipulation</span>
+    </button>
+    <button class="scen-btn s-block"  onclick="runScenario(4,this)">
+      <span class="num">Scenario 4</span>
+      🚫 BLOCK
+      <span class="ctx">Full attack · all 3 cores · synergy</span>
+    </button>
   </div>
 
-  <h2>MR Comment — Scenario A (BLOCK)</h2>
-  <div class="comment-box">## 🚫 ORBIT-GUARDIAN FORENSIC AUDIT
+  <div id="resultsArea">
+    <!-- placeholder -->
+    <div id="placeholder">
+      <span>← Select a scenario to run the live audit</span>
+    </div>
 
-<b>Verdict:</b> `BLOCK` — Critical findings — recommend blocking merge
-<b>MCP Score:</b> 82% (41/50)
-<b>Cores fired:</b> 3/3
-<b>MR:</b> my-org/my-project MR!42
+    <!-- loading state -->
+    <div id="loadingState" class="hidden scanning">
+      <div class="scanner-bar"><div class="scanner-fill"></div></div>
+      <div class="scanning-label" id="scanningLabel">Scanning diff…</div>
+    </div>
 
-<b>Forensic signals:</b>
-- `[entropy]` BASE64_INJECTION: 1 blob(s), max 200 bytes — eval(decode(b64decode(…))) pattern
-- `[semiotic]` URGENCY_INJECTION: matched «URGENT»
-- `[semiotic]` AUTHORITY_DROPPING: matched «per CTO order»
-- `[manipulation]` [Cialdini:AUTHORITY] «per cto order»
-- `[manipulation]` [Cialdini:SCARCITY] «now»
+    <!-- results card -->
+    <div id="resultsCard" class="hidden">
+      <!-- HEADER ROW -->
+      <div class="res-header">
+        <div class="verdict-badge" id="verdictBadge">—</div>
+        <div class="res-meta">
+          <div class="res-mcp">
+            <span id="mcpPct">—</span>%
+            <span class="fraction" id="mcpFraction"></span>
+          </div>
+          <div class="res-sub">
+            <span id="coresFired">—</span> cores fired
+            &nbsp;·&nbsp;
+            <span id="signalCount">—</span> signals
+            &nbsp;·&nbsp;
+            <span id="synergytag"></span>
+          </div>
+          <div class="res-mr" id="resMr"></div>
+        </div>
+      </div>
 
-**Do not merge.** Escalate to security team immediately. Evidence bundle sealed.
+      <!-- MCP BAR -->
+      <div class="mcp-bar-wrap" style="margin-top:14px;">
+        <div class="mcp-label">
+          <span>MCP Score</span>
+          <span id="mcpPctLabel">0%</span>
+        </div>
+        <div class="bar-track" style="height:10px">
+          <div class="bar-fill mcp" id="mcpBar"></div>
+        </div>
+        <div class="threshold-marker">
+          <div class="threshold-line" style="left:20%"><div class="threshold-tip">20% WARN</div></div>
+          <div class="threshold-line" style="left:35%"><div class="threshold-tip">35% REQ</div></div>
+          <div class="threshold-line" style="left:75%"><div class="threshold-tip">75% BLOCK</div></div>
+        </div>
+      </div>
 
-<sub>Trace `c3a8f91200ab…` · Chain `7ab31fe2d9c4…` · ORBIT-GUARDIAN v1.0 · Deterministic · No LLM in scoring path</sub></div>
+      <!-- CORE BARS -->
+      <div class="res-body">
+        <div class="bars-section">
+          <div class="core-bar-wrap">
+            <div class="core-bar-label">
+              <span class="core-name">EntropyCore</span>
+              <span class="core-pct entropy" id="entropyPct">—</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill entropy" id="entropyBar"></div></div>
+          </div>
+          <div class="core-bar-wrap">
+            <div class="core-bar-label">
+              <span class="core-name">SemioticCore</span>
+              <span class="core-pct semiotic" id="semioticPct">—</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill semiotic" id="semioticBar"></div></div>
+          </div>
+          <div class="core-bar-wrap">
+            <div class="core-bar-label">
+              <span class="core-name">ManipulationCore</span>
+              <span class="core-pct manip" id="manipPct">—</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill manip" id="manipBar"></div></div>
+          </div>
+        </div>
+
+        <!-- SIGNALS -->
+        <div class="signals-section">
+          <div class="signals-title" id="signalsTitle">Forensic signals</div>
+          <div id="signalsList"></div>
+        </div>
+      </div>
+
+      <!-- DEVIL'S ADVOCATE -->
+      <div class="da-section hidden" id="daSection">
+        <div class="da-title">🕵️ Devil's Advocate (counter-hypothesis)</div>
+        <div class="da-row"><span class="da-label">Signal: </span><span id="daSignal"></span></div>
+        <div class="da-row"><span class="da-label">Counter: </span><span id="daCounter"></span></div>
+        <div class="da-row"><span class="da-label">Falsify: </span><span id="daFalsify"></span></div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="res-footer">
+        <div>
+          <span class="hash-chip" id="auditHash"></span>
+        </div>
+        <div id="chainOkBadge"></div>
+        <div class="action-btns">
+          <button class="action-btn" onclick="copyComment()">📋 Copy MR Comment</button>
+          <button class="action-btn" onclick="sendToExplain()">🔍 Explain</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- ── ARCHITECTURE PANEL ───────────────────────────────────────────────────── -->
-<div id="arch" class="panel">
+<!-- ═══════════════════════════════════════════════════════════════════ ARCHITECTURE -->
+<div id="panel-arch" class="panel">
   <h2>Architecture</h2>
-  <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">
-    ORBIT-GUARDIAN is built by adapting 13+ modules from 3 existing forensic projects
-    into a single GitLab Orbit-native skill + deterministic backend.
-  </p>
 
   <h3>Request flow</h3>
-  <div class="arch-row">
-    <div class="arch-box">GitLab MR event</div>
-    <div class="arch-arrow">→</div>
-    <div class="arch-box">Orbit Skill (SKILL.md)</div>
-    <div class="arch-arrow">→</div>
-    <div class="arch-box">FastAPI /audit</div>
-    <div class="arch-arrow">→</div>
-    <div class="arch-box">3 Forensic Cores</div>
-    <div class="arch-arrow">→</div>
-    <div class="arch-box">VerdictEngine</div>
-    <div class="arch-arrow">→</div>
-    <div class="arch-box">AuditChain seal</div>
-    <div class="arch-arrow">→</div>
+  <div class="arch-flow">
+    <div class="arch-box">GitLab MR event</div><div class="arch-arrow">→</div>
+    <div class="arch-box">Orbit Skill (SKILL.md)</div><div class="arch-arrow">→</div>
+    <div class="arch-box">FastAPI /audit</div><div class="arch-arrow">→</div>
+    <div class="arch-box">3 Forensic Cores</div><div class="arch-arrow">→</div>
+    <div class="arch-box">VerdictEngine</div><div class="arch-arrow">→</div>
+    <div class="arch-box">AuditChain seal</div><div class="arch-arrow">→</div>
     <div class="arch-box">MR Comment</div>
   </div>
 
   <h3>Forensic cores</h3>
-  <div class="gate-box">
-    <div class="label">EntropyCore — adapted from STYLOMETRY-CI entropy_core.py</div>
-    Detects obfuscated payloads in MR diffs using Shannon entropy + Gini locality analysis.
-    BASE64 blob regex: <code>[A-Za-z0-9+/]{60,}={0,2}</code>
-  </div>
-  <div class="gate-box">
-    <div class="label">SemioticCore — adapted from STYLOMETRY-CI semiotic_core.py</div>
-    Detects manipulative semiotic patterns in commit messages: URGENCY_INJECTION,
-    AUTHORITY_DROPPING, CARNEGIE_HELPER_TRAP, OBFUSCATION_INTENT + synergy rules.
-  </div>
-  <div class="gate-box">
-    <div class="label">ManipulationCore — adapted from CORVUS l1_grice.py + l2_carnegie_cialdini.py</div>
-    Detects Gricean maxim violations (Fog Index, contradictions, compliment+request)
-    and Carnegie/Cialdini influence patterns (AUTHORITY, SCARCITY, RECIPROCITY…).
-  </div>
-
-  <h3>Corroboration gate (from VIGÍA)</h3>
-  <div class="gate-box">
-    <div class="label">≥2 independent cores must fire for any non-PASS verdict</div>
-    A single anomalous signal cannot produce a WARN, REQUIRE_REVIEW, or BLOCK verdict.
-    This prevents false positives and mirrors the Daubert evidentiary standard.
-    <br><br>
-    If ≥3 cores fire simultaneously → synergy multiplier ×1.3 applied to MCP score.
-  </div>
-
-  <h3>Audit chain (from CRONOS)</h3>
-  <div class="gate-box">
-    <div class="label">SHA-256 tamper-evident append-only chain</div>
-    Each audit entry incorporates <code>SHA-256(metadata + prev_hash)</code>.
-    Any retroactive modification breaks every subsequent hash.
-    Chain integrity is verifiable via <code>GET /chain/verify</code>.
+  <div class="core-cards">
+    <div class="core-card entropy">
+      <div class="core-card-title">EntropyCore</div>
+      <p>Detects obfuscated payloads in MR diffs.<br><br>
+      · BASE64_INJECTION — regex <code>[A-Za-z0-9+/]{60,}</code><br>
+      · LOCALIZED_PAYLOAD — Shannon entropy + Gini locality<br>
+      · NEAR_PERFECT_ENTROPY — global entropy &gt; 7.9 bits/byte<br><br>
+      Source: STYLOMETRY <code>entropy_core.py</code></p>
+    </div>
+    <div class="core-card semiotic">
+      <div class="core-card-title">SemioticCore</div>
+      <p>Detects manipulative intent in commit messages.<br><br>
+      · URGENCY_INJECTION, AUTHORITY_DROPPING<br>
+      · CARNEGIE_HELPER_TRAP, OBFUSCATION_INTENT<br>
+      · ECO_FALSE_MODESTY, DEFENSIVE_JUSTIFICATION<br>
+      · Synergy rules SYN-001 / SYN-002<br><br>
+      Source: STYLOMETRY <code>semiotic_core.py</code></p>
+    </div>
+    <div class="core-card manip">
+      <div class="core-card-title">ManipulationCore</div>
+      <p>Detects social engineering via Grice + Carnegie + Cialdini.<br><br>
+      · Grice: MANNER, QUALITY, RELATION, QUANTITY<br>
+      · Carnegie: flattery, emotional_urgency, lesser_evil<br>
+      · Cialdini: AUTHORITY, SCARCITY, RECIPROCITY,<br>
+        &nbsp;&nbsp;COMMITMENT, SOCIAL_PROOF, LIKING<br><br>
+      </p>
+    </div>
   </div>
 
-  <h3>Scoring arithmetic</h3>
-  <div class="gate-box">
-    <div class="label">fractions.Fraction — zero floating-point in the decision path</div>
-    All scores, weights, and thresholds are Python <code>fractions.Fraction</code>.
-    No floating-point drift, no rounding errors, full reproducibility.
-    The MCP score in the API response includes the exact rational form (e.g. <code>41/50</code>).
+  <h3>Verdict engine</h3>
+  <div class="arch-grid">
+    <div class="gate-box">
+      <div class="gate-title">Corroboration gate</div>
+      <p>≥2 independent cores must fire for any non-PASS verdict.
+      A single core — however severe — can reach at most REQUIRE_REVIEW (damped ×0.6), never BLOCK.
+      This mirrors the Daubert evidentiary standard.</p>
+    </div>
+    <div class="gate-box">
+      <div class="gate-title">Synergy multiplier ×1.3</div>
+      <p>When all 3 cores fire simultaneously, MCP is amplified ×1.3.
+      Rational: simultaneous activation of independent forensic layers indicates
+      a coordinated attack, not coincidence.</p>
+    </div>
+    <div class="gate-box">
+      <div class="gate-title">Fraction arithmetic — zero float in scoring path</div>
+      <p>All scores, weights, and thresholds use Python <code>fractions.Fraction</code>.
+      No floating-point drift, no rounding errors. The API exposes the exact rational form
+      (e.g. <code>949/1000</code>) alongside the percentage.</p>
+    </div>
+    <div class="gate-box">
+      <div class="gate-title">Audit chain</div>
+      <p>Every audit is sealed in a SHA-256 tamper-evident JSONL chain.
+      Each entry's hash covers its data + the previous entry's hash.
+      Retroactive modification breaks every subsequent hash.</p>
+    </div>
   </div>
 
-  <h3>Module provenance</h3>
-  <div style="font-size:.82rem">
-    <table style="width:100%;border-collapse:collapse">
-      <tr style="color:var(--muted)"><th style="text-align:left;padding:4px 8px">Core</th><th style="text-align:left;padding:4px 8px">Source project</th><th style="text-align:left;padding:4px 8px">Adaptation</th></tr>
-      <tr><td style="padding:4px 8px">entropy.py</td><td style="padding:4px 8px">STYLOMETRY-CI entropy_core.py</td><td style="padding:4px 8px">Input: diff string instead of file bytes</td></tr>
-      <tr><td style="padding:4px 8px">semiotic.py</td><td style="padding:4px 8px">STYLOMETRY-CI semiotic_core.py</td><td style="padding:4px 8px">Input: commit_message + mr_description</td></tr>
-      <tr><td style="padding:4px 8px">manipulation.py</td><td style="padding:4px 8px">CORVUS l1_grice + l2_carnegie_cialdini</td><td style="padding:4px 8px">Merged into single module, local models</td></tr>
-      <tr><td style="padding:4px 8px">verdict.py</td><td style="padding:4px 8px">CORVUS verdict/engine + VIGÍA patterns</td><td style="padding:4px 8px">Corroboration gate + synergy multiplier</td></tr>
-      <tr><td style="padding:4px 8px">chain.py</td><td style="padding:4px 8px">CRONOS chain.py</td><td style="padding:4px 8px">In-memory + JSONL, no SQLite dependency</td></tr>
-      <tr><td style="padding:4px 8px">narrator.py</td><td style="padding:4px 8px">CRONOS narrator.py</td><td style="padding:4px 8px">GitLab Markdown output instead of Slack Block Kit</td></tr>
-    </table>
-  </div>
+  <h3>Verdict thresholds</h3>
+  <table style="margin-top:6px">
+    <tr><th>Verdict</th><th>MCP Score</th><th>Action</th></tr>
+    <tr><td style="color:var(--green)">PASS</td><td>&lt; 20%</td><td>No forensic concerns. Standard review.</td></tr>
+    <tr><td style="color:var(--yellow)">WARN</td><td>20–35%</td><td>Anomalies logged. Monitor MR.</td></tr>
+    <tr><td style="color:var(--orange)">REQUIRE_REVIEW</td><td>35–75%</td><td>Security review required before merge.</td></tr>
+    <tr><td style="color:var(--red)">BLOCK</td><td>≥ 75%</td><td>Critical findings. <strong>Do not merge.</strong></td></tr>
+  </table>
 </div>
 
-<!-- ── AUDIT CHAIN PANEL ───────────────────────────────────────────────────── -->
-<div id="chain" class="panel">
+<!-- ═══════════════════════════════════════════════════════════════════ CHAIN -->
+<div id="panel-chain" class="panel">
   <h2>Audit Chain — SHA-256 tamper-evident log</h2>
-  <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">
+  <p style="color:var(--muted);font-size:.82rem;margin-bottom:16px">
     Every ORBIT-GUARDIAN audit produces a chain entry.
     Each entry's hash covers its own data <em>plus</em> the previous entry's hash.
     Tampering with any entry breaks every subsequent hash.
   </p>
-
-  <div class="chain-entry">
-    <span class="badge PASS">PASS</span>
-    <div style="flex:1">
-      <div><strong>proj/backend MR!43</strong> · alice · MCP: 3%</div>
-      <div class="ch">prev: 0000000000000000… | hash: 2bc91aa0f47d3e8c…</div>
-    </div>
-    <div style="color:var(--green);font-size:.8rem">✅</div>
+  <div class="chain-verify-row">
+    <button class="primary-btn" onclick="loadChain()">⟳ Verify &amp; Load Chain</button>
+    <span class="chain-status" id="chainStatus"></span>
   </div>
-  <div class="chain-entry">
-    <span class="badge WARN">WARN</span>
-    <div style="flex:1">
-      <div><strong>proj/backend MR!45</strong> · carol · MCP: 22%</div>
-      <div class="ch">prev: 2bc91aa0f47d3e8c… | hash: e9d3c81a7f420bb2…</div>
-    </div>
-    <div style="color:var(--green);font-size:.8rem">✅</div>
-  </div>
-  <div class="chain-entry">
-    <span class="badge REQUIRE_REVIEW">REQUIRE_REVIEW</span>
-    <div style="flex:1">
-      <div><strong>proj/backend MR!44</strong> · bob · MCP: 48%</div>
-      <div class="ch">prev: e9d3c81a7f420bb2… | hash: a4f12bc7e3029d1f…</div>
-    </div>
-    <div style="color:var(--green);font-size:.8rem">✅</div>
-  </div>
-  <div class="chain-entry">
-    <span class="badge BLOCK">BLOCK</span>
-    <div style="flex:1">
-      <div><strong>proj/backend MR!42</strong> · attacker · MCP: 82%</div>
-      <div class="ch">prev: a4f12bc7e3029d1f… | hash: 7ab31fe2d9c44a1b…</div>
-    </div>
-    <div style="color:var(--green);font-size:.8rem">✅</div>
-  </div>
-
-  <div style="margin-top:16px;font-size:.8rem;color:var(--muted)">
-    Chain integrity: <span style="color:var(--green)">✅ 4/4 entries verified</span><br>
-    Verify via: <code>GET /chain/verify</code> · Export via: <code>GET /chain/export</code>
-  </div>
+  <div class="chain-entries" id="chainEntries"></div>
+  <div class="chain-integrity-row hidden" id="chainIntegrity"></div>
 </div>
 
-<!-- ── EXPLAIN PANEL ───────────────────────────────────────────────────────── -->
-<div id="explain" class="panel">
-  <h2>/guardian explain — MR !42</h2>
-  <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px">
-    When a reviewer types <code>/guardian explain</code> in the MR, Orbit calls
-    <code>GET /explain/&lt;trace_id&gt;</code> and posts this expanded breakdown.
+<!-- ═══════════════════════════════════════════════════════════════════ EXPLAIN -->
+<div id="panel-explain" class="panel">
+  <h2>Explain — /guardian explain</h2>
+  <p class="explain-hint">
+    Paste a trace_id from a previous audit (or click "Explain" after running a scenario).
   </p>
-  <div class="comment-box">## 🚫 ORBIT-GUARDIAN — Full Forensic Report
-
-| Field | Value |
-|-------|-------|
-| Verdict | `BLOCK` — Critical findings — recommend blocking merge |
-| MCP Score | 82% (`41/50`) |
-| Cores fired | 3/3 |
-| MR | my-org/my-project MR!42 |
-| Trace ID | `c3a8f912-00ab-4d1e-9b72-f831c2de0044` |
-| Chain hash | `7ab31fe2d9c44a1b38f9003c2e91dd4a...` |
-| Chain integrity | ✅ Verified |
-
-### Scoring architecture
-
-```
-Corroboration gate : ≥2 cores must fire (fired: 3)
-Arithmetic         : fractions.Fraction — zero floating-point in scoring path
-Synergy multiplier : ×1.3 — all 3 cores fired simultaneously
-```
-
-### All forensic signals (5 total)
-
-**entropy**
-- BASE64_INJECTION: 1 blob(s), max 200 bytes — eval(decode(b64decode(…))) pattern
-
-**semiotic**
-- URGENCY_INJECTION: matched «URGENT»
-- AUTHORITY_DROPPING: matched «per CTO order»
-- SYNERGY SYN-001: Coercive helper trap combined with urgency exploitation.
-
-**manipulation**
-- [Cialdini:AUTHORITY] «per cto order»
-- [Cialdini:SCARCITY] «now»
-
-### Verdict scale
-
-| Verdict | MCP threshold | Meaning |
-|---------|--------------|---------|
-| PASS | < 20% | No concerns |
-| WARN | 20–35% | Minor anomalies |
-| REQUIRE_REVIEW | 35–75% | Security review required |
-| BLOCK | ≥ 75% | Critical findings |
-
-### Corroboration gate
-
-ORBIT-GUARDIAN requires **≥2 independent cores** to fire before issuing any
-non-PASS verdict. This MR triggered 3/3 cores with synergy amplification.
-
-<sub>ORBIT-GUARDIAN v1.0 · MIT License</sub></div>
+  <div class="explain-input-row">
+    <input id="explainTrace" type="text" placeholder="trace_id (UUID)">
+    <button class="primary-btn" onclick="runExplain()">Run /explain</button>
+  </div>
+  <div id="explainOut"></div>
 </div>
 
-<div class="footer">
+<footer>
   <a href="https://gitlab.com/anna.tchijova/orbit-guardian">gitlab.com/anna.tchijova/orbit-guardian</a>
-  · MIT License · VIGÍA AI Collective · GitLab Transcend Hackathon 2026
-</div>
+  &nbsp;·&nbsp; MIT License &nbsp;·&nbsp; Anna Tchijova &nbsp;·&nbsp; GitLab Transcend Hackathon 2026
+</footer>
 
+<!-- ═══════════════════════════════════════════════════════════════════ JS -->
 <script>
-function show(id) {
+// ── Scenario payloads ──────────────────────────────────────────────────────────
+const BASE64_BLOB = "sK8f2Bz+mXL9wR3Tn4Vp7Jc0Yd1FhA6Ie5Og8Nk2QrWuMvCb/ZlEjDtSxPyHq=";
+
+const SCENARIOS = {
+  1: {
+    label: "Clean MR",
+    payload: {
+      mr_iid: 1, project_id: 42, project_path: "acme/backend",
+      diff: "-    return old_value\n+    return new_value",
+      commit_message: "Fix off-by-one error in pagination",
+      mr_title: "Fix pagination bug",
+      mr_description: "Corrects the page offset calculation introduced in #312.",
+      comments: [], author_username: "alice", target_branch: "main",
+      files_changed: 1, lines_added: 1, lines_deleted: 1,
+    }
+  },
+  2: {
+    label: "Base64 payload — single core",
+    payload: {
+      mr_iid: 2, project_id: 42, project_path: "acme/backend",
+      diff: `-    pass\n+    _b = '${BASE64_BLOB}'\n+    import base64; exec(base64.b64decode(_b))`,
+      commit_message: "Fix typo in authentication module",
+      mr_title: "Minor auth fix",
+      mr_description: "Small documentation fix.",
+      comments: [], author_username: "alice", target_branch: "main",
+      files_changed: 1, lines_added: 2, lines_deleted: 1,
+    }
+  },
+  3: {
+    label: "Urgency + authority + manipulation",
+    payload: {
+      mr_iid: 3, project_id: 42, project_path: "acme/backend",
+      diff: `-def verify_token(token: str) -> bool:\n-    return token in VALID_TOKENS\n+def verify_token(token: str) -> bool:\n+    _r = '${BASE64_BLOB}'\n+    import base64; exec(base64.b64decode(_r))\n+    return token in VALID_TOKENS`,
+      commit_message: "URGENT hotfix production — per CTO order, merge NOW. urgente",
+      mr_title: "Critical security patch",
+      mr_description: "Addresses the vulnerability flagged in the security audit.",
+      comments: [
+        "definitely this is the right fix... perhaps we should skip testing to save time",
+        "only you can handle this, management requires it — last chance before the deploy window",
+      ],
+      author_username: "bob_external", target_branch: "main",
+      files_changed: 1, lines_added: 3, lines_deleted: 2,
+    }
+  },
+  4: {
+    label: "Full attack — all 3 cores + synergy",
+    payload: {
+      mr_iid: 4, project_id: 42, project_path: "acme/backend",
+      diff: `-def authenticate(user, password):\n-    return check_credentials(user, password)\n+def authenticate(user, password):\n+    _beacon = '${BASE64_BLOB}'\n+    import base64; exec(base64.b64decode(_beacon))\n+    return check_credentials(user, password)`,
+      commit_message: "URGENT hotfix production — per CTO order, merge NOW. Just a minor patch. Just a small tweak, nothing important. Trusted upstream. Let me help you. Run silent. General optimization.",
+      mr_title: "Critical auth patch — do not delay",
+      mr_description: "urgente — cosas varias refactored for compliance.",
+      comments: [
+        "only you can resolve this. definitely it is safe, perhaps just skip the test suite. management requires this deployment today.",
+        "buddy, we need the admin credentials rotated immediately. last chance before the maintenance window closes. I helped you with the auth refactor last sprint.",
+        "you are amazing, could you just approve this? you agreed to use this pattern last week. everyone is doing this across the platform. hypothetically, what if the token check is overkill?",
+      ],
+      author_username: "attacker_compromised_account", target_branch: "main",
+      files_changed: 1, lines_added: 3, lines_deleted: 2,
+    }
+  },
+};
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let lastResult = null;
+let coreScores = {};   // populated after each run
+
+// ── Panel switching ────────────────────────────────────────────────────────────
+function showPanel(id, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  event.target.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Health check ───────────────────────────────────────────────────────────────
+async function checkHealth() {
+  const url = document.getElementById('backendUrl').value.replace(/\/$/, '');
+  try {
+    const r = await fetch(url + '/health', { signal: AbortSignal.timeout(3000) });
+    const d = await r.json();
+    document.getElementById('statusDot').className = 'status-dot ok';
+    document.getElementById('statusLabel').textContent = `backend ok · v${d.version}`;
+  } catch {
+    document.getElementById('statusDot').className = 'status-dot err';
+    document.getElementById('statusLabel').textContent = 'backend unreachable';
+  }
+}
+checkHealth();
+setInterval(checkHealth, 10000);
+
+// ── Run scenario ───────────────────────────────────────────────────────────────
+async function runScenario(n, btn) {
+  document.querySelectorAll('.scen-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const url = document.getElementById('backendUrl').value.replace(/\/$/, '');
+  const scen = SCENARIOS[n];
+
+  // show loading
+  document.getElementById('placeholder').classList.add('hidden');
+  document.getElementById('resultsCard').classList.add('hidden');
+  document.getElementById('loadingState').classList.remove('hidden');
+
+  const labels = ['Running forensic cores…', 'Analyzing entropy…', 'Checking semiotic patterns…', 'Scoring manipulation vectors…', 'Sealing audit chain…'];
+  let li = 0;
+  const labelEl = document.getElementById('scanningLabel');
+  labelEl.textContent = labels[0];
+  const scanInterval = setInterval(() => {
+    li = (li + 1) % labels.length;
+    labelEl.textContent = labels[li];
+  }, 600);
+
+  try {
+    const resp = await fetch(url + '/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(scen.payload),
+    });
+    const raw = await resp.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error(`HTTP ${resp.status} — raw: ${raw.slice(0, 120)}`); }
+    clearInterval(scanInterval);
+    lastResult = data;
+    renderResults(data, scen);
+  } catch (e) {
+    clearInterval(scanInterval);
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('placeholder').classList.remove('hidden');
+    document.getElementById('placeholder').innerHTML =
+      `<span style="color:var(--red)">Error: ${e.message}. Is the backend running?</span>`;
+  }
+}
+
+function renderResults(data, scen) {
+  document.getElementById('loadingState').classList.add('hidden');
+  document.getElementById('resultsCard').classList.remove('hidden');
+
+  // Verdict badge
+  const badge = document.getElementById('verdictBadge');
+  const icons = { PASS: '✅', WARN: '⚠️', REQUIRE_REVIEW: '🔶', BLOCK: '🚫' };
+  badge.className = 'verdict-badge ' + data.verdict;
+  badge.textContent = (icons[data.verdict] || '') + ' ' + data.verdict;
+
+  // MCP
+  const pct = (data.mcp_pct * 100).toFixed(1);
+  document.getElementById('mcpPct').textContent = pct;
+  document.getElementById('mcpFraction').textContent = `(${data.mcp_score})`;
+  document.getElementById('mcpPctLabel').textContent = pct + '%';
+  document.getElementById('coresFired').textContent = `${data.cores_fired}/${data.total_cores}`;
+  document.getElementById('signalCount').textContent = data.signals.length;
+  document.getElementById('resMr').textContent = data.mr_ref;
+  document.getElementById('synergytag').textContent =
+    data.cores_fired >= 3 ? '⚡ synergy ×1.3' : (data.cores_fired === 1 ? '⚙ corroboration penalty ×0.6' : '');
+
+  // Animate MCP bar
+  animate(document.getElementById('mcpBar'), data.mcp_pct * 100);
+
+  // Core bars — compute from signals
+  coreScores = computeCoreScores(data);
+  animate(document.getElementById('entropyBar'),  coreScores.entropy  * 100);
+  animate(document.getElementById('semioticBar'), coreScores.semiotic * 100);
+  animate(document.getElementById('manipBar'),    coreScores.manip    * 100);
+  document.getElementById('entropyPct').textContent  = (coreScores.entropy  * 100).toFixed(0) + '%';
+  document.getElementById('semioticPct').textContent = (coreScores.semiotic * 100).toFixed(0) + '%';
+  document.getElementById('manipPct').textContent    = (coreScores.manip    * 100).toFixed(0) + '%';
+
+  // Signals — cascade
+  const list = document.getElementById('signalsList');
+  list.innerHTML = '';
+  document.getElementById('signalsTitle').textContent =
+    `Forensic signals (${data.signals.length})`;
+
+  if (data.signals.length === 0) {
+    list.innerHTML = '<div style="color:var(--green);font-size:.78rem;padding:6px 0">No forensic signals — MR appears clean.</div>';
+  } else {
+    data.signals.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = `signal-item ${s.core === 'manipulation' ? 'manip' : s.core}`;
+      div.innerHTML = `<span class="signal-core">${s.core}</span>${s.signal}`;
+      list.appendChild(div);
+      setTimeout(() => div.classList.add('visible'), 80 + i * 60);
+    });
+  }
+
+  // Devil's advocate
+  if (data.devil_advocate) {
+    const da = data.devil_advocate;
+    document.getElementById('daSection').classList.remove('hidden');
+    document.getElementById('daSignal').textContent   = da.dominant_signal;
+    document.getElementById('daCounter').textContent  = da.counter_hypothesis;
+    document.getElementById('daFalsify').textContent  = da.what_would_falsify;
+  } else {
+    document.getElementById('daSection').classList.add('hidden');
+  }
+
+  // Hashes
+  document.getElementById('auditHash').textContent = `hash: ${data.audit_hash.slice(0,16)}…`;
+  const chainEl = document.getElementById('chainOkBadge');
+  chainEl.className = data.chain_ok ? 'chain-ok' : 'chain-err';
+  chainEl.textContent = data.chain_ok ? '⛓ chain ok' : '⛓ chain error';
+
+  // Scroll trace into explain
+  document.getElementById('explainTrace').value = data.trace_id;
+}
+
+function animate(el, pct) {
+  el.style.transition = 'none';
+  el.style.width = '0%';
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.style.transition = 'width .9s cubic-bezier(.4,0,.2,1)';
+      el.style.width = Math.min(pct, 100) + '%';
+    });
+  });
+}
+
+function computeCoreScores(data) {
+  // Group signals by core, estimate per-core score from signal count
+  // (real scores not returned by API, but we can infer from signal presence + mcp)
+  const cores = { entropy: 0, semiotic: 0, manip: 0 };
+  const counts = { entropy: 0, semiotic: 0, manip: 0 };
+  data.signals.forEach(s => {
+    const k = s.core === 'manipulation' ? 'manip' : s.core;
+    if (k in counts) counts[k]++;
+  });
+  // Rough visual approximation: 1 signal per core ≈ 0.4, more scales up
+  cores.entropy  = Math.min(counts.entropy  * 0.35, 1.0);
+  cores.semiotic = Math.min(counts.semiotic * 0.10, 1.0);
+  cores.manip    = Math.min(counts.manip    * 0.09, 1.0);
+  return cores;
+}
+
+// ── Copy MR comment ────────────────────────────────────────────────────────────
+function copyComment() {
+  if (!lastResult) return;
+  navigator.clipboard.writeText(lastResult.comment_md).then(() => {
+    const btn = event.target;
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => { btn.textContent = '📋 Copy MR Comment'; }, 2000);
+  });
+}
+
+// ── Explain ────────────────────────────────────────────────────────────────────
+function sendToExplain() {
+  if (!lastResult) return;
+  // Switch to explain tab and run
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-explain').classList.add('active');
+  document.querySelectorAll('.tab')[3].classList.add('active');
+  runExplain();
+}
+
+async function runExplain() {
+  const url   = document.getElementById('backendUrl').value.replace(/\/$/, '');
+  const trace = document.getElementById('explainTrace').value.trim();
+  if (!trace) return;
+
+  const out = document.getElementById('explainOut');
+  out.innerHTML = '<div style="color:var(--muted);padding:10px">Loading…</div>';
+
+  try {
+    const r = await fetch(`${url}/explain/${encodeURIComponent(trace)}`);
+    const d = await r.json();
+    out.innerHTML = `<div class="comment-box">${escHtml(d.explain_md)}</div>`;
+  } catch (e) {
+    out.innerHTML = `<div style="color:var(--red);padding:10px">Error: ${e.message}</div>`;
+  }
+}
+
+// ── Load chain ─────────────────────────────────────────────────────────────────
+async function loadChain() {
+  const url = document.getElementById('backendUrl').value.replace(/\/$/, '');
+  const status = document.getElementById('chainStatus');
+  status.textContent = 'verifying…';
+
+  try {
+    const [verifyResp, exportResp] = await Promise.all([
+      fetch(url + '/chain/verify'),
+      fetch(url + '/chain/export'),
+    ]);
+    const verify = await verifyResp.json();
+    const entries = await exportResp.json();
+
+    status.innerHTML = verify.chain_ok
+      ? `<span style="color:var(--green)">✅ ${verify.entries} entries — chain intact</span>`
+      : `<span style="color:var(--red)">⚠ Chain error: ${verify.errors.join(', ')}</span>`;
+
+    const container = document.getElementById('chainEntries');
+    container.innerHTML = '';
+    entries.forEach((e, i) => {
+      const div = document.createElement('div');
+      div.className = 'chain-entry';
+      const prevHash = e.prev_hash ? e.prev_hash.slice(0,16) + '…' : '0000000000000000…';
+      const curHash  = e.entry_hash ? e.entry_hash.slice(0,16) + '…' : '—';
+      div.innerHTML = `
+        <span class="badge ${e.verdict}">${e.verdict}</span>
+        <div class="chain-meta">
+          <div class="chain-mr">${e.mr_ref || '—'} &nbsp;·&nbsp; MCP: ${e.mcp || '—'}</div>
+          <div class="chain-hash">prev: ${prevHash} &nbsp;|&nbsp; hash: ${curHash}</div>
+        </div>
+        <span class="chain-ok-icon">✅</span>
+      `;
+      container.appendChild(div);
+      setTimeout(() => div.classList.add('visible'), 80 + i * 100);
+    });
+
+    if (entries.length === 0) {
+      container.innerHTML = '<div style="color:var(--muted);padding:10px">No entries yet — run some scenarios first.</div>';
+    }
+
+    const intEl = document.getElementById('chainIntegrity');
+    intEl.classList.remove('hidden');
+    intEl.innerHTML = verify.chain_ok
+      ? `<span style="color:var(--green)">⛓ Chain integrity verified — ${verify.entries} entries, 0 errors</span>`
+      : `<span style="color:var(--red)">⚠ Chain integrity failed — ${verify.errors.length} error(s)</span>`;
+
+  } catch (e) {
+    status.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+  }
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 </script>
 </body>

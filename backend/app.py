@@ -25,6 +25,7 @@ from typing import Dict, Any, Optional
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from cores import entropy, semiotic, manipulation, verdict as verdict_engine
 from models import MRAuditRequest, MRAuditResponse, SignalDetail
@@ -36,9 +37,9 @@ from trace.narrator import comment_md, explain_md
 _SHARED_SECRET = os.getenv("ORBIT_GUARDIAN_SHARED_SECRET", "")
 if not _SHARED_SECRET:
     print(
-        "[ORBIT-GUARDIAN] WARNING: ORBIT_GUARDIAN_SHARED_SECRET no está "
-        "configurado. La API acepta requests sin autenticación. No expongas "
-        "este deployment públicamente en este estado.",
+        "[ORBIT-GUARDIAN] WARNING: ORBIT_GUARDIAN_SHARED_SECRET is not set. "
+        "The API accepts requests without authentication. "
+        "Do not expose this deployment publicly in this state.",
         file=sys.stderr,
     )
 
@@ -67,14 +68,23 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    # CORS is a browser-enforced mechanism only. Server-to-server calls
-    # (GitLab Duo backend, glab, curl) ignore it entirely. We use allow_origins=["*"]
-    # because demo/index.html calls the API directly from the browser.
-    # Real authentication is enforced via the X-Orbit-Guardian-Secret header.
-    allow_origins=["*"],
+    # Demo UI (demo/index.html) can be opened as a local file (file://) or from
+    # any localhost port. allow_origin_regex covers all these cases including the
+    # special "null" origin that browsers send for file:// requests.
+    allow_origin_regex=r".*",
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Demo UI ───────────────────────────────────────────────────────────────────
+_demo_html = Path(__file__).parent.parent / "demo" / "index.html"
+
+@app.get("/", include_in_schema=False)
+@app.get("/demo", include_in_schema=False)
+@app.get("/demo/", include_in_schema=False)
+@app.get("/demo/index.html", include_in_schema=False)
+async def demo_ui():
+    return HTMLResponse(content=_demo_html.read_text(encoding="utf-8"))
 
 # Audit chain — persisted to an absolute path to avoid CWD-dependent log location
 _log_path = Path(os.getenv("AUDIT_LOG", str(Path.home() / ".orbit-guardian" / "audit_chain.jsonl")))
@@ -216,7 +226,12 @@ async def explain(trace_id: str) -> Dict[str, Any]:
         chain_ok=record["chain_ok"],
         devil_advocate=record.get("devil_advocate"),
     )
-    return {"trace_id": trace_id, "explain_md": md, **record}
+    return {
+        "trace_id": trace_id,
+        "explain_md": md,
+        **record,
+        "mcp": f"{record['mcp'].numerator}/{record['mcp'].denominator}",
+    }
 
 
 @app.get("/chain/verify", summary="Verify audit chain integrity")

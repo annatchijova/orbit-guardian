@@ -80,10 +80,10 @@ def comment_md(
 
     if devil_advocate:
         lines.append("")
-        lines.append("**Contrahipótesis** *(señal no confirmada — requiere revisión humana)*")
+        lines.append("**Counter-hypothesis** *(unconfirmed signal — requires human review)*")
         lines.append(f"> {devil_advocate['counter_hypothesis']}")
         lines.append("")
-        lines.append(f"*Para falsificar: {devil_advocate['what_would_falsify']}*")
+        lines.append(f"*To falsify: {devil_advocate['what_would_falsify']}*")
         lines.append("")
 
     lines.append(action)
@@ -153,13 +153,13 @@ def explain_md(
 
     if devil_advocate:
         lines += [
-            "### Contrahipótesis",
+            "### Counter-hypothesis",
             "",
-            f"**Señal dominante:** `{devil_advocate['dominant_signal']}`",
+            f"**Dominant signal:** `{devil_advocate['dominant_signal']}`",
             "",
-            f"**Explicación alternativa:** {devil_advocate['counter_hypothesis']}",
+            f"**Alternative explanation:** {devil_advocate['counter_hypothesis']}",
             "",
-            f"**Para falsificar:** {devil_advocate['what_would_falsify']}",
+            f"**To falsify:** {devil_advocate['what_would_falsify']}",
             "",
             f"*{devil_advocate['note']}*",
             "",
@@ -181,7 +181,7 @@ def explain_md(
         "non-PASS verdict. A single signal is insufficient — this mirrors the Daubert "
         "standard: findings must be corroborated by independent evidence sources.",
         "",
-        f"<sub>ORBIT-GUARDIAN v1.0 · Apache 2.0 → MIT · "
+        f"<sub>ORBIT-GUARDIAN v1.0 · MIT License · "
         f"[gitlab.com/anna.tchijova/orbit-guardian]"
         f"(https://gitlab.com/anna.tchijova/orbit-guardian)</sub>",
     ]

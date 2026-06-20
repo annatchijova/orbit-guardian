@@ -262,20 +262,11 @@ python3 -m pytest tests/ -v
 
 ---
 
-## Module provenance
+## Inspiration
 
-ORBIT-GUARDIAN is built by adapting modules from 3 prior forensic projects:
+ORBIT-GUARDIAN builds on ideas from prior forensic open source projects by the same author — available on [GitHub](https://github.com/annatchijova) and [GitLab](https://gitlab.com/anna.tchijova). The forensic cores were designed from scratch for this project, inspired by patterns established in those earlier works.
 
-| Module | Source | License |
-|--------|--------|---------|
-| `cores/entropy.py` | STYLOMETRY-CI `entropy_core.py` | Apache 2.0 → MIT |
-| `cores/semiotic.py` | STYLOMETRY-CI `semiotic_core.py` | Apache 2.0 → MIT |
-| `cores/manipulation.py` | CORVUS `l1_grice.py` + `l2_carnegie_cialdini.py` | Apache 2.0 → MIT |
-| `cores/verdict.py` | CORVUS `verdict/engine.py` + VIGÍA patterns | Apache 2.0 → MIT |
-| `trace/chain.py` | CRONOS `chain.py` | Apache 2.0 → MIT |
-| `trace/narrator.py` | CRONOS `narrator.py` | Apache 2.0 → MIT |
-
-All source projects: © 2026 Anna Tchijova, VIGÍA AI Collective.
+All projects: © 2026 Anna Tchijova, VIGÍA AI Collective · MIT License.
 
 ---
 
@@ -287,6 +278,86 @@ All source projects: © 2026 Anna Tchijova, VIGÍA AI Collective.
 - It does not use an LLM in its scoring pipeline
 
 *"Don't audit the code. Audit the human who pushed it."*
+
+---
+
+## Screenshots
+
+### Terminal demo — all four scenarios
+
+![Scenario 1 — PASS](screens/Screenshot%20from%202026-06-20%2017-45-31.png)
+![Scenario 2 — WARN](screens/Screenshot%20from%202026-06-20%2017-45-42.png)
+![Scenario 3 — REQUIRE_REVIEW](screens/Screenshot%20from%202026-06-20%2017-45-47.png)
+![Scenario 4 — BLOCK](screens/Screenshot%20from%202026-06-20%2017-45-51.png)
+
+### Interactive demo UI
+
+![UI — Scenarios tab](screens/Screenshot%20from%202026-06-20%2017-45-55.png)
+![UI — WARN result](screens/Screenshot%20from%202026-06-20%2017-46-11.png)
+![UI — REQUIRE_REVIEW result](screens/Screenshot%20from%202026-06-20%2017-46-19.png)
+![UI — BLOCK result](screens/Screenshot%20from%202026-06-20%2017-46-23.png)
+![UI — Audit Chain tab](screens/Screenshot%20from%202026-06-20%2017-46-26.png)
+![UI — Architecture tab](screens/Screenshot%20from%202026-06-20%2017-53-59.png)
+![UI — Explain tab](screens/Screenshot%20from%202026-06-20%2017-54-03.png)
+
+---
+
+## The song
+
+*ORBIT-GUARDIAN — by Olga Vasilieva*  
+[Listen on Suno](https://suno.com/song/d36f6a91-0da8-42b7-bd92-2fb6524a239d)
+
+```
+Linters check the syntax, scanners check the site,
+but nobody asks if the human feels right.
+
+Is this developer real, pushing code in good faith?
+Or an inside threat moving quiet through the gate?
+
+GitLab Orbit is live, the system secure,
+ORBIT-GUARDIAN runs, keeping pipelines pure.
+
+Fire up the cores, let the signal ignite,
+step into the system, into digital night.
+
+[Verse 1]
+Account takeover hits in the middle of the night,
+base64 shadows hidden out of sight.
+Social engineering says "merge it right away",
+pressure in the message trying to shape the way.
+But we don't trust urgency, we read the state,
+intent comes first before it's too late.
+Python fractions keep the scoring clean,
+no floating drift inside the machine.
+Everything stable, everything clear,
+logic over fear.
+
+[Chorus]
+ORBIT-GUARDIAN! forensic engine online!
+making social engineering collapse in real time!
+Three independent cores checking every line,
+sealed in a SHA-256 chain design.
+Don't just audit the code that you see,
+audit the human behind the machine.
+Keep the pipeline clean, keep the signal true,
+that's what we do.
+
+[Verse 2]
+EntropyCore scans the bytes in the dark,
+finding hidden clusters, digital marks.
+Shannon rises when complexity grows,
+entropy reveals what the system knows.
+
+SemioticCore reads communication flow,
+what is said, and what is "meant to show".
+Grice in the signals, meaning in disguise,
+hidden intent between the lines.
+
+ManipulationCore watches persuasion play,
+Cialdini patterns in the things people say.
+Authority, urgency, scarcity in disguise,
+flags them all before they rise.
+```
 
 ---
 

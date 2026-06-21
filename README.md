@@ -42,13 +42,13 @@ When installed as an Orbit skill, it:
 
 ## Forensic cores
 
-### EntropyCore (from STYLOMETRY-CI)
+### EntropyCore (from STYLOMETRY)
 Detects obfuscated payloads in MR diffs:
 - **BASE64_INJECTION**: regex `[A-Za-z0-9+/]{60,}={0,2}` — classic `eval(decode(b64decode(...)))` pattern
 - **LOCALIZED_PAYLOAD**: Shannon entropy + Gini locality index — high-entropy clusters in source code
 - **NEAR_PERFECT_ENTROPY**: global entropy > 7.9 bits/byte (strong encryption indicator)
 
-### SemioticCore (from STYLOMETRY-CI)
+### SemioticCore (from STYLOMETRY)
 Detects manipulative intent in commit messages and MR descriptions:
 - `URGENCY_INJECTION`: "hotfix production", "bypass master block", "urgente"
 - `AUTHORITY_DROPPING`: "per CTO order", "management requested"

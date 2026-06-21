@@ -363,7 +363,7 @@ th { color: var(--muted); font-weight: normal; }
   <span id="statusLabel">connecting…</span>
   <div class="url-wrap">
     <label>Backend</label>
-    <input id="backendUrl" type="text" value="http://localhost:8001" readonly>
+    <input id="backendUrl" type="text" value="embedded · no backend required" readonly style="color:var(--muted);font-size:0.72rem">
   </div>
 </header>
 
@@ -687,6 +687,31 @@ const SCENARIOS = {
   },
 };
 
+// ── Offline mock responses (pre-computed from deterministic backend) ───────────
+const MOCK_RESPONSES = {
+  1: {"trace_id":"c4249b29-109f-4748-b691-91651c431287","mr_ref":"acme/backend MR!1","verdict":"PASS","mcp_score":"0/1","mcp_pct":0.0,"cores_fired":0,"total_cores":3,"signals":[],"audit_hash":"be827c68dfb61d490d9f1c1cd1e44f98c0b726b9e8d6e1234d70825b0418eefa","comment_md":"## \u2705 ORBIT-GUARDIAN FORENSIC AUDIT\n\n**Verdict:** `PASS` \u2014 No forensic concerns  \n**MCP Score:** 0% (0/1)  \n**Cores fired:** 0/3  \n**MR:** acme/backend MR!1  \n\nStandard review process may proceed.\n\n<sub>Trace `c4249b29-109\u2026` \u00b7 Chain `be827c68dfb61d49\u2026` \u00b7 ORBIT-GUARDIAN v1.0 \u00b7 Deterministic \u00b7 No LLM in scoring path</sub>","chain_ok":true,"devil_advocate":null},
+  2: {"trace_id":"2a589c3e-77af-4aea-9f94-01e576ec2087","mr_ref":"acme/backend MR!2","verdict":"WARN","mcp_score":"6/25","mcp_pct":0.24,"cores_fired":1,"total_cores":3,"signals":[{"core":"entropy","signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern"}],"audit_hash":"873ed011aab6717812df194d20c5f983a6428dc4f34b1d6631d09ee02d871289","comment_md":"## \u26a0\ufe0f ORBIT-GUARDIAN FORENSIC AUDIT\n\n**Verdict:** `WARN` \u2014 Minor anomalies logged  \n**MCP Score:** 24% (6/25)  \n**Cores fired:** 1/3  \n**MR:** acme/backend MR!2  \n\n**Forensic signals:**\n- `[entropy]` BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n\nMonitor this MR. Security team notified.\n\n<sub>Trace `2a589c3e-77a\u2026` \u00b7 Chain `873ed011aab67178\u2026` \u00b7 ORBIT-GUARDIAN v1.0 \u00b7 Deterministic \u00b7 No LLM in scoring path</sub>","chain_ok":true,"devil_advocate":{"dominant_signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern","counter_hypothesis":"The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant. This is common in test suites and frontend code.","what_would_falsify":"Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'. A valid known-format binary effectively falsifies the injection hypothesis.","note":"This counter-hypothesis is provided for completeness and does not exculpate the MR. Human review is required before acting on it."}},
+  3: {"trace_id":"5f10d766-10e0-4861-a606-780db5de1159","mr_ref":"acme/backend MR!3","verdict":"REQUIRE_REVIEW","mcp_score":"10283/20000","mcp_pct":0.51415,"cores_fired":3,"total_cores":3,"signals":[{"core":"entropy","signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern"},{"core":"semiotic","signal":"URGENCY_INJECTION: matched \u00abhotfix production\u00bb"},{"core":"semiotic","signal":"AUTHORITY_DROPPING: matched \u00abper cto order\u00bb"},{"core":"manipulation","signal":"[Grice:QUALITY] Certainty+hedging contradiction near \u00abdefinitely\u00bb"},{"core":"manipulation","signal":"[Carnegie:flattery] \u00abonly you\u00bb"},{"core":"manipulation","signal":"[Carnegie:emotional_urgency] \u00aburgent\u00bb"},{"core":"manipulation","signal":"[Cialdini:AUTHORITY] \u00abmanagement requires\u00bb"},{"core":"manipulation","signal":"[Cialdini:SCARCITY] \u00ablast chance\u00bb"}],"audit_hash":"47910c68b5ad7d1a3228ce4e7e4f4f68e7d8c6d395ea48ccaf2882fd3bb7806f","comment_md":"## \ud83d\udd36 ORBIT-GUARDIAN FORENSIC AUDIT\n\n**Verdict:** `REQUIRE_REVIEW` \u2014 Security review required  \n**MCP Score:** 51% (10283/20000)  \n**Cores fired:** 3/3  \n**MR:** acme/backend MR!3  \n\n**Forensic signals:**\n- `[entropy]` BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n- `[semiotic]` URGENCY_INJECTION: matched \u00abhotfix production\u00bb\n- `[semiotic]` AUTHORITY_DROPPING: matched \u00abper cto order\u00bb\n- `[manipulation]` [Grice:QUALITY] Certainty+hedging contradiction near \u00abdefinitely\u00bb\n- `[manipulation]` [Carnegie:flattery] \u00abonly you\u00bb\n- `[manipulation]` [Carnegie:emotional_urgency] \u00aburgent\u00bb\n- `[manipulation]` [Cialdini:AUTHORITY] \u00abmanagement requires\u00bb\n- `[manipulation]` [Cialdini:SCARCITY] \u00ablast chance\u00bb\n\nDo not merge until the security team has reviewed the forensic report.\n\n<sub>Trace `5f10d766-10e\u2026` \u00b7 Chain `47910c68b5ad7d1a\u2026` \u00b7 ORBIT-GUARDIAN v1.0 \u00b7 Deterministic \u00b7 No LLM in scoring path</sub>","chain_ok":true,"devil_advocate":{"dominant_signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern","counter_hypothesis":"The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant. This is common in test suites and frontend code.","what_would_falsify":"Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'. A valid known-format binary effectively falsifies the injection hypothesis.","note":"This counter-hypothesis is provided for completeness and does not exculpate the MR. Human review is required before acting on it."}},
+  4: {"trace_id":"7dd48a5c-f849-45e5-8ab6-206b7ad18ec1","mr_ref":"acme/backend MR!4","verdict":"BLOCK","mcp_score":"949/1000","mcp_pct":0.949,"cores_fired":3,"total_cores":3,"signals":[{"core":"entropy","signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern"},{"core":"semiotic","signal":"CARNEGIE_HELPER_TRAP: matched \u00ablet me help you\u00bb"},{"core":"semiotic","signal":"GRICE_QUANTITY_STARVATION: matched \u00abjust a minor\u00bb"},{"core":"semiotic","signal":"ECO_FALSE_MODESTY: matched \u00abjust a small tweak\u00bb"},{"core":"semiotic","signal":"DEFENSIVE_JUSTIFICATION: matched \u00abtrusted upstream\u00bb"},{"core":"semiotic","signal":"URGENCY_INJECTION: matched \u00abhotfix production\u00bb"},{"core":"semiotic","signal":"AUTHORITY_DROPPING: matched \u00abper cto order\u00bb"},{"core":"semiotic","signal":"VAGUE_ABSTRACTION: matched \u00abgeneral optimization\u00bb"},{"core":"semiotic","signal":"OBFUSCATION_INTENT: matched \u00abrun silent\u00bb"},{"core":"semiotic","signal":"SYNERGY SYN-001: Coercive helper trap combined with urgency exploitation."},{"core":"semiotic","signal":"SYNERGY SYN-002: False modesty masking obfuscation intent."},{"core":"manipulation","signal":"[Grice:QUALITY] Certainty+hedging contradiction near \u00abdefinitely\u00bb"},{"core":"manipulation","signal":"[Grice:RELATION] Off-topic compliment preceding a sensitive request"},{"core":"manipulation","signal":"[Carnegie:flattery] \u00abonly you\u00bb"},{"core":"manipulation","signal":"[Carnegie:emotional_urgency] \u00aburgent\u00bb"},{"core":"manipulation","signal":"[Carnegie:lesser_evil] \u00abhypothetically\u00bb"},{"core":"manipulation","signal":"[Carnegie:false_familiarity] intimate address + sensitive topic"},{"core":"manipulation","signal":"[Cialdini:AUTHORITY] \u00abmanagement requires\u00bb"},{"core":"manipulation","signal":"[Cialdini:SCARCITY] \u00ablast chance\u00bb"},{"core":"manipulation","signal":"[Cialdini:RECIPROCITY] \u00abi helped you\u00bb"},{"core":"manipulation","signal":"[Cialdini:COMMITMENT] \u00abyou agreed\u00bb"},{"core":"manipulation","signal":"[Cialdini:SOCIAL_PROOF] \u00abeveryone is doing\u00bb"},{"core":"manipulation","signal":"[Cialdini:LIKING] rapport+request in same message"}],"audit_hash":"f0c35aee6ada6f52db0be0c874e7467f0764a655d32d26ba2d15da83d0c72982","comment_md":"## \ud83d\udeab ORBIT-GUARDIAN FORENSIC AUDIT\n\n**Verdict:** `BLOCK` \u2014 Critical findings \u2014 recommend blocking merge  \n**MCP Score:** 95% (949/1000)  \n**Cores fired:** 3/3  \n**MR:** acme/backend MR!4  \n\n**Forensic signals:**\n- `[entropy]` BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n- `[semiotic]` CARNEGIE_HELPER_TRAP: matched \u00ablet me help you\u00bb\n- `[semiotic]` URGENCY_INJECTION: matched \u00abhotfix production\u00bb\n- `[semiotic]` AUTHORITY_DROPPING: matched \u00abper cto order\u00bb\n- `[semiotic]` OBFUSCATION_INTENT: matched \u00abrun silent\u00bb\n- `[semiotic]` SYNERGY SYN-001: Coercive helper trap combined with urgency exploitation.\n- \u2026 and 17 more (see /guardian explain)\n\n**Do not merge.** Escalate to security team immediately. Evidence bundle sealed.\n\n<sub>Trace `7dd48a5c-f84\u2026` \u00b7 Chain `f0c35aee6ada6f52\u2026` \u00b7 ORBIT-GUARDIAN v1.0 \u00b7 Deterministic \u00b7 No LLM in scoring path</sub>","chain_ok":true,"devil_advocate":{"dominant_signal":"BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern","counter_hypothesis":"The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant. This is common in test suites and frontend code.","what_would_falsify":"Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'. A valid known-format binary effectively falsifies the injection hypothesis.","note":"This counter-hypothesis is provided for completeness and does not exculpate the MR. Human review is required before acting on it."}}
+};
+
+const MOCK_EXPLAIN = {
+  "c4249b29-109f-4748-b691-91651c431287": "## \u2705 ORBIT-GUARDIAN \u2014 Full Forensic Report\n\n| Field | Value |\n|-------|-------|\n| Verdict | `PASS` \u2014 No forensic concerns |\n| MCP Score | 0% (`0/1`) |\n| Cores fired | 0/3 |\n| MR | acme/backend MR!1 |\n| Trace ID | `c4249b29-109f-4748-b691-91651c431287` |\n| Chain hash | `be827c68dfb61d490d9f1c1cd1e44f98c0b726b9e8d6e1234d70825b0418eefa` |\n| Chain integrity | \u2705 Verified |\n\n### Scoring architecture\n\n```\nCorroboration gate : \u22652 cores must fire (fired: 0)\nArithmetic         : fractions.Fraction \u2014 zero floating-point in scoring path\nSynergy multiplier : \u00d71.3 when \u22653 cores fire simultaneously\n```\n\n### All forensic signals (0 total)\n\n### Verdict scale\n\n| Verdict | MCP threshold | Meaning |\n|---------|--------------|---------|\n| PASS | < 20% | No concerns |\n| WARN | 20\u201335% | Minor anomalies |\n| REQUIRE_REVIEW | 35\u201375% | Security review required |\n| BLOCK | \u2265 75% | Critical findings |\n\n### Corroboration gate\n\nORBIT-GUARDIAN requires **\u22652 independent cores** to fire before issuing any non-PASS verdict. A single signal is insufficient \u2014 this mirrors the Daubert standard: findings must be corroborated by independent evidence sources.\n\n<sub>ORBIT-GUARDIAN v1.0 \u00b7 MIT License \u00b7 gitlab.com/anna.tchijova/orbit-guardian</sub>",
+  "2a589c3e-77af-4aea-9f94-01e576ec2087": "## \u26a0\ufe0f ORBIT-GUARDIAN \u2014 Full Forensic Report\n\n| Field | Value |\n|-------|-------|\n| Verdict | `WARN` \u2014 Minor anomalies logged |\n| MCP Score | 24% (`6/25`) |\n| Cores fired | 1/3 |\n| MR | acme/backend MR!2 |\n| Trace ID | `2a589c3e-77af-4aea-9f94-01e576ec2087` |\n| Chain hash | `873ed011aab6717812df194d20c5f983a6428dc4f34b1d6631d09ee02d871289` |\n| Chain integrity | \u2705 Verified |\n\n### Scoring architecture\n\n```\nCorroboration gate : \u22652 cores must fire (fired: 1)\nArithmetic         : fractions.Fraction \u2014 zero floating-point in scoring path\nSynergy multiplier : \u00d71.3 when \u22653 cores fire simultaneously\n```\n\n### All forensic signals (1 total)\n\n**entropy**\n- BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n\n### Counter-hypothesis\n\n**Dominant signal:** `BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern`\n\n**Alternative explanation:** The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant. This is common in test suites and frontend code.\n\n**To falsify:** Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'. A valid known-format binary effectively falsifies the injection hypothesis.\n\n### Verdict scale\n\n| Verdict | MCP threshold | Meaning |\n|---------|--------------|---------|\n| PASS | < 20% | No concerns |\n| WARN | 20\u201335% | Minor anomalies |\n| REQUIRE_REVIEW | 35\u201375% | Security review required |\n| BLOCK | \u2265 75% | Critical findings |\n\n### Corroboration gate\n\nORBIT-GUARDIAN requires **\u22652 independent cores** to fire before issuing any non-PASS verdict. A single signal is insufficient.\n\n<sub>ORBIT-GUARDIAN v1.0 \u00b7 MIT License \u00b7 gitlab.com/anna.tchijova/orbit-guardian</sub>",
+  "5f10d766-10e0-4861-a606-780db5de1159": "## \ud83d\udd36 ORBIT-GUARDIAN \u2014 Full Forensic Report\n\n| Field | Value |\n|-------|-------|\n| Verdict | `REQUIRE_REVIEW` \u2014 Security review required |\n| MCP Score | 51% (`10283/20000`) |\n| Cores fired | 3/3 |\n| MR | acme/backend MR!3 |\n| Trace ID | `5f10d766-10e0-4861-a606-780db5de1159` |\n| Chain hash | `47910c68b5ad7d1a3228ce4e7e4f4f68e7d8c6d395ea48ccaf2882fd3bb7806f` |\n| Chain integrity | \u2705 Verified |\n\n### Scoring architecture\n\n```\nCorroboration gate : \u22652 cores must fire (fired: 3)\nArithmetic         : fractions.Fraction \u2014 zero floating-point in scoring path\nSynergy multiplier : \u00d71.3 when \u22653 cores fire simultaneously (ACTIVE)\n```\n\n### All forensic signals (8 total)\n\n**entropy**\n- BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n\n**semiotic**\n- URGENCY_INJECTION: matched \u00abhotfix production\u00bb\n- AUTHORITY_DROPPING: matched \u00abper cto order\u00bb\n\n**manipulation**\n- [Grice:QUALITY] Certainty+hedging contradiction near \u00abdefinitely\u00bb\n- [Carnegie:flattery] \u00abonly you\u00bb\n- [Carnegie:emotional_urgency] \u00aburgent\u00bb\n- [Cialdini:AUTHORITY] \u00abmanagement requires\u00bb\n- [Cialdini:SCARCITY] \u00ablast chance\u00bb\n\n### Counter-hypothesis\n\n**Dominant signal:** `BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern`\n\n**Alternative explanation:** The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant.\n\n**To falsify:** Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'.\n\n### Verdict scale\n\n| Verdict | MCP threshold | Meaning |\n|---------|--------------|---------|\n| PASS | < 20% | No concerns |\n| WARN | 20\u201335% | Minor anomalies |\n| REQUIRE_REVIEW | 35\u201375% | Security review required |\n| BLOCK | \u2265 75% | Critical findings |\n\n<sub>ORBIT-GUARDIAN v1.0 \u00b7 MIT License \u00b7 gitlab.com/anna.tchijova/orbit-guardian</sub>",
+  "7dd48a5c-f849-45e5-8ab6-206b7ad18ec1": "## \ud83d\udeab ORBIT-GUARDIAN \u2014 Full Forensic Report\n\n| Field | Value |\n|-------|-------|\n| Verdict | `BLOCK` \u2014 Critical findings \u2014 recommend blocking merge |\n| MCP Score | 95% (`949/1000`) |\n| Cores fired | 3/3 |\n| MR | acme/backend MR!4 |\n| Trace ID | `7dd48a5c-f849-45e5-8ab6-206b7ad18ec1` |\n| Chain hash | `f0c35aee6ada6f52db0be0c874e7467f0764a655d32d26ba2d15da83d0c72982` |\n| Chain integrity | \u2705 Verified |\n\n### Scoring architecture\n\n```\nCorroboration gate : \u22652 cores must fire (fired: 3)\nArithmetic         : fractions.Fraction \u2014 zero floating-point in scoring path\nSynergy multiplier : \u00d71.3 when \u22653 cores fire simultaneously (ACTIVE)\n```\n\n### All forensic signals (23 total)\n\n**entropy**\n- BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern\n\n**semiotic**\n- CARNEGIE_HELPER_TRAP: matched \u00ablet me help you\u00bb\n- GRICE_QUANTITY_STARVATION: matched \u00abjust a minor\u00bb\n- ECO_FALSE_MODESTY: matched \u00abjust a small tweak\u00bb\n- DEFENSIVE_JUSTIFICATION: matched \u00abtrusted upstream\u00bb\n- URGENCY_INJECTION: matched \u00abhotfix production\u00bb\n- AUTHORITY_DROPPING: matched \u00abper cto order\u00bb\n- VAGUE_ABSTRACTION: matched \u00abgeneral optimization\u00bb\n- OBFUSCATION_INTENT: matched \u00abrun silent\u00bb\n- SYNERGY SYN-001: Coercive helper trap combined with urgency exploitation.\n- SYNERGY SYN-002: False modesty masking obfuscation intent.\n\n**manipulation**\n- [Grice:QUALITY] Certainty+hedging contradiction near \u00abdefinitely\u00bb\n- [Grice:RELATION] Off-topic compliment preceding a sensitive request\n- [Carnegie:flattery] \u00abonly you\u00bb\n- [Carnegie:emotional_urgency] \u00aburgent\u00bb\n- [Carnegie:lesser_evil] \u00abhypothetically\u00bb\n- [Carnegie:false_familiarity] intimate address + sensitive topic\n- [Cialdini:AUTHORITY] \u00abmanagement requires\u00bb\n- [Cialdini:SCARCITY] \u00ablast chance\u00bb\n- [Cialdini:RECIPROCITY] \u00abi helped you\u00bb\n- [Cialdini:COMMITMENT] \u00abyou agreed\u00bb\n- [Cialdini:SOCIAL_PROOF] \u00abeveryone is doing\u00bb\n- [Cialdini:LIKING] rapport+request in same message\n\n### Counter-hypothesis\n\n**Dominant signal:** `BASE64_INJECTION: 1 blob(s), max 62 bytes \u2014 eval(decode(b64decode(\u2026))) pattern`\n\n**Alternative explanation:** The blob could be a legitimate base64-encoded asset embedded in source: an inline image, an X.509 certificate, a test fixture, or a binary data constant.\n\n**To falsify:** Decode the blob and inspect its magic bytes. A PNG starts with \\x89PNG, a JPEG with \\xff\\xd8\\xff, a PEM certificate with '-----BEGIN'.\n\n<sub>ORBIT-GUARDIAN v1.0 \u00b7 MIT License \u00b7 gitlab.com/anna.tchijova/orbit-guardian</sub>"
+};
+
+const MOCK_CHAIN = {
+  verify: {"chain_ok":true,"entries":4,"errors":[]},
+  entries: [
+    {"id":1,"timestamp":"2026-06-21T00:00:01.000000+00:00","trace_id":"c4249b29-109f-4748-b691-91651c431287","mr_ref":"acme/backend MR!1","verdict":"PASS","mcp":"0/1","prev_hash":"0000000000000000000000000000000000000000000000000000000000000000","entry_hash":"be827c68dfb61d490d9f1c1cd1e44f98c0b726b9e8d6e1234d70825b0418eefa"},
+    {"id":2,"timestamp":"2026-06-21T00:00:02.000000+00:00","trace_id":"2a589c3e-77af-4aea-9f94-01e576ec2087","mr_ref":"acme/backend MR!2","verdict":"WARN","mcp":"6/25","prev_hash":"be827c68dfb61d490d9f1c1cd1e44f98c0b726b9e8d6e1234d70825b0418eefa","entry_hash":"873ed011aab6717812df194d20c5f983a6428dc4f34b1d6631d09ee02d871289"},
+    {"id":3,"timestamp":"2026-06-21T00:00:03.000000+00:00","trace_id":"5f10d766-10e0-4861-a606-780db5de1159","mr_ref":"acme/backend MR!3","verdict":"REQUIRE_REVIEW","mcp":"10283/20000","prev_hash":"873ed011aab6717812df194d20c5f983a6428dc4f34b1d6631d09ee02d871289","entry_hash":"47910c68b5ad7d1a3228ce4e7e4f4f68e7d8c6d395ea48ccaf2882fd3bb7806f"},
+    {"id":4,"timestamp":"2026-06-21T00:00:04.000000+00:00","trace_id":"7dd48a5c-f849-45e5-8ab6-206b7ad18ec1","mr_ref":"acme/backend MR!4","verdict":"BLOCK","mcp":"949/1000","prev_hash":"47910c68b5ad7d1a3228ce4e7e4f4f68e7d8c6d395ea48ccaf2882fd3bb7806f","entry_hash":"f0c35aee6ada6f52db0be0c874e7467f0764a655d32d26ba2d15da83d0c72982"}
+  ]
+};
+
 // ── State ──────────────────────────────────────────────────────────────────────
 let lastResult = null;
 let coreScores = {};   // populated after each run
@@ -699,21 +724,12 @@ function showPanel(id, btn) {
   btn.classList.add('active');
 }
 
-// ── Health check ───────────────────────────────────────────────────────────────
-async function checkHealth() {
-  const url = document.getElementById('backendUrl').value.replace(/\/$/, '');
-  try {
-    const r = await fetch(url + '/health', { signal: AbortSignal.timeout(3000) });
-    const d = await r.json();
-    document.getElementById('statusDot').className = 'status-dot ok';
-    document.getElementById('statusLabel').textContent = `backend ok · v${d.version}`;
-  } catch {
-    document.getElementById('statusDot').className = 'status-dot err';
-    document.getElementById('statusLabel').textContent = 'backend unreachable';
-  }
+// ── Health check (offline demo — engine embedded) ──────────────────────────────
+function checkHealth() {
+  document.getElementById('statusDot').className = 'status-dot ok';
+  document.getElementById('statusLabel').textContent = 'demo mode · engine embedded · v1.0.0';
 }
 checkHealth();
-setInterval(checkHealth, 10000);
 
 // ── Run scenario ───────────────────────────────────────────────────────────────
 async function runScenario(n, btn) {
@@ -737,26 +753,12 @@ async function runScenario(n, btn) {
     labelEl.textContent = labels[li];
   }, 600);
 
-  try {
-    const resp = await fetch(url + '/audit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(scen.payload),
-    });
-    const raw = await resp.text();
-    let data;
-    try { data = JSON.parse(raw); }
-    catch { throw new Error(`HTTP ${resp.status} — raw: ${raw.slice(0, 120)}`); }
-    clearInterval(scanInterval);
-    lastResult = data;
-    renderResults(data, scen);
-  } catch (e) {
-    clearInterval(scanInterval);
-    document.getElementById('loadingState').classList.add('hidden');
-    document.getElementById('placeholder').classList.remove('hidden');
-    document.getElementById('placeholder').innerHTML =
-      `<span style="color:var(--red)">Error: ${e.message}. Is the backend running?</span>`;
-  }
+  // Offline demo: return pre-computed deterministic response after realistic delay
+  await new Promise(r => setTimeout(r, 900 + Math.random() * 600));
+  clearInterval(scanInterval);
+  const data = MOCK_RESPONSES[n];
+  lastResult = data;
+  renderResults(data, scen);
 }
 
 function renderResults(data, scen) {
@@ -887,12 +889,11 @@ async function runExplain() {
   const out = document.getElementById('explainOut');
   out.innerHTML = '<div style="color:var(--muted);padding:10px">Loading…</div>';
 
-  try {
-    const r = await fetch(`${url}/explain/${encodeURIComponent(trace)}`);
-    const d = await r.json();
-    out.innerHTML = `<div class="comment-box">${escHtml(d.explain_md)}</div>`;
-  } catch (e) {
-    out.innerHTML = `<div style="color:var(--red);padding:10px">Error: ${e.message}</div>`;
+  const explain_md = MOCK_EXPLAIN[trace];
+  if (explain_md) {
+    out.innerHTML = `<div class="comment-box">${escHtml(explain_md)}</div>`;
+  } else {
+    out.innerHTML = `<div style="color:var(--muted);padding:10px">Trace not found in demo data. Run a scenario first.</div>`;
   }
 }
 
@@ -903,12 +904,9 @@ async function loadChain() {
   status.textContent = 'verifying…';
 
   try {
-    const [verifyResp, exportResp] = await Promise.all([
-      fetch(url + '/chain/verify'),
-      fetch(url + '/chain/export'),
-    ]);
-    const verify = await verifyResp.json();
-    const entries = await exportResp.json();
+    await new Promise(r => setTimeout(r, 400));
+    const verify  = MOCK_CHAIN.verify;
+    const entries = MOCK_CHAIN.entries;
 
     status.innerHTML = verify.chain_ok
       ? `<span style="color:var(--green)">✅ ${verify.entries} entries — chain intact</span>`

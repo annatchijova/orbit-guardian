@@ -264,6 +264,18 @@ python3 -m pytest tests/ -v
 
 ---
 
+## Forensic Integrity
+
+ORBIT-GUARDIAN inherits tamper-evident audit patterns from [VIGÍA](https://github.com/annatchijova/vigia-intent-analysis),
+a deterministic forensic engine with 110K+ LOC:
+
+- **SHA-256 hash chain**: Every audit step is linked to the previous
+- **Fraction scoring**: `fractions.Fraction` — zero floating-point drift
+- **Corroboration gate**: ≥2 independent cores must agree before BLOCK
+- **Trace ID**: Unique identifier for each audit, verifiable offline
+
+---
+
 ## Inspiration
 
 ORBIT-GUARDIAN builds on ideas from prior forensic open source projects by the same author — available on [GitHub](https://github.com/annatchijova) and [GitLab](https://gitlab.com/anna.tchijova). The forensic cores were designed from scratch for this project, inspired by patterns established in those earlier works.

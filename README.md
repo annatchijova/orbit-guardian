@@ -1,4 +1,4 @@
-# 🦉🦉🦉 ORBIT-GUARDIAN 🦉🦉🦉
+# 🦉 ORBIT-GUARDIAN 🦉
 
 ![ORBIT-GUARDIAN](screens/guardian.png)
 
@@ -9,7 +9,7 @@
 **GitLab Transcend Hackathon 2026 · Showcase Track**  
 **License: MIT · Author: Anna Tchijova, VIGÍA AI Collective**
 
-**[Live Demo →](https://orbit-guardian-orcin.vercel.app)**
+## ▶️ [Live Demo → orbit-guardian-orcin.vercel.app](https://orbit-guardian-orcin.vercel.app)
 
 ---
 
@@ -299,6 +299,8 @@ VIGÍA: © 2026 Anna Tchijova, VIGÍA AI Collective · Apache 2.0 License.
 ---
 
 ## Screenshots
+
+![Architecture](screens/orbit.png)
 
 ### Terminal demo — all four scenarios
 

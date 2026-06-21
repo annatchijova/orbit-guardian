@@ -1,4 +1,6 @@
-# 🔭 ORBIT-GUARDIAN
+# 🦉🦉🦉 ORBIT-GUARDIAN 🦉🦉🦉
+
+![ORBIT-GUARDIAN](screens/guardian.png)
 
 > **Forensic MR audit for GitLab Orbit.**  
 > Detects authorship anomalies, obfuscated payloads, and social engineering in merge requests  
@@ -317,10 +319,10 @@ VIGÍA: © 2026 Anna Tchijova, VIGÍA AI Collective · Apache 2.0 License.
 
 ---
 
-## The song
+## 🦉 The song
 
 *ORBIT-GUARDIAN — by Olga Vasilieva*  
-[Listen on Suno](https://suno.com/song/d36f6a91-0da8-42b7-bd92-2fb6524a239d)
+[🎵 Listen on Suno](https://suno.com/song/d1859c09-32f5-4d9b-8469-91891dbb945f)
 
 ```
 Linters check the syntax, scanners check the site,
@@ -335,7 +337,7 @@ ORBIT-GUARDIAN runs, keeping pipelines pure.
 Fire up the cores, let the signal ignite,
 step into the system, into digital night.
 
-[Verse 1]
+(Verse 1)
 Account takeover hits in the middle of the night,
 base64 shadows hidden out of sight.
 Social engineering says "merge it right away",
@@ -347,7 +349,7 @@ no floating drift inside the machine.
 Everything stable, everything clear,
 logic over fear.
 
-[Chorus]
+(Chorus)
 ORBIT-GUARDIAN! forensic engine online!
 making social engineering collapse in real time!
 Three independent cores checking every line,
@@ -357,9 +359,10 @@ audit the human behind the machine.
 Keep the pipeline clean, keep the signal true,
 that's what we do.
 
-[Verse 2]
+(Verse 2)
 EntropyCore scans the bytes in the dark,
 finding hidden clusters, digital marks.
+
 Shannon rises when complexity grows,
 entropy reveals what the system knows.
 
@@ -372,6 +375,22 @@ ManipulationCore watches persuasion play,
 Cialdini patterns in the things people say.
 Authority, urgency, scarcity in disguise,
 flags them all before they rise.
+
+(Verse 3)
+Two cores agree, then a warning appears,
+preventing mistakes driven by fear.
+
+Three cores aligned, signal amplified,
+truth verified.
+
+Under Daubert-style standards of proof we trust,
+signals converge, decisions are just.
+
+PASS, WARN, or REVIEW the flow,
+that's how the system lets us know.
+
+Type /guardian audit to run the scan,
+or /guardian explain to understand.
 ```
 
 ---

@@ -1,0 +1,16 @@
+# ORBIT-GUARDIAN — GitLab AI Catalog sync
+# Publishes the agent to the AI Catalog on every git tag.
+#
+# SETUP (one time):
+#   1. In GitLab project → Settings → CI/CD → Variables
+#      add: CATALOG_SYNC_TOKEN = a GitLab personal access token with `api` scope
+#   2. Push a tag: git tag v1.0.0 && git push gitlab v1.0.0
+#      The pipeline runs automatically and publishes the agent.
+
+include:
+  - component: $CI_SERVER_HOST/components/ai-catalog/catalog-sync@0.0.1
+    inputs:
+      project_id: "83582515"
+      agent_directory: "agents"
+      public: "true"
+      auto_release: "true"

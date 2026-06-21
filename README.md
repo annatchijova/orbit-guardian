@@ -280,7 +280,8 @@ a deterministic forensic engine with 110K+ LOC:
 
 ORBIT-GUARDIAN builds on ideas from prior forensic open source projects by the same author — available on [GitHub](https://github.com/annatchijova) and [GitLab](https://gitlab.com/anna.tchijova). The forensic cores were designed from scratch for this project, inspired by patterns established in those earlier works.
 
-All projects: © 2026 Anna Tchijova, VIGÍA AI Collective · MIT License.
+ORBIT-GUARDIAN: © 2026 Anna Tchijova, VIGÍA AI Collective · MIT License.  
+VIGÍA: © 2026 Anna Tchijova, VIGÍA AI Collective · Apache 2.0 License.
 
 ---
 

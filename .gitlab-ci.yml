@@ -14,3 +14,4 @@ include:
       agent_directory: "agents"
       public: "true"
       auto_release: "true"
+      enable_in_project: "false"

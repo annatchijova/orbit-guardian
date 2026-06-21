@@ -7,6 +7,8 @@
 **GitLab Transcend Hackathon 2026 · Showcase Track**  
 **License: MIT · Author: Anna Tchijova, VIGÍA AI Collective**
 
+**[Live Demo →](https://orbit-guardian-orcin.vercel.app)**
+
 ---
 
 ## The problem

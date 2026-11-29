@@ -1,6 +1,6 @@
 # ORBIT-GUARDIAN — Demo Script
 
-Copy-paste commands for the hackathon demo video.
+Copy-paste commands for the project-sprint demo video.
 Run each block in order. Backend must be running on port 8001.
 
 ---

@@ -6,7 +6,7 @@
 > Detects authorship anomalies, obfuscated payloads, and social engineering in merge requests  
 > using deterministic rational arithmetic — no LLM in the scoring path.
 
-**GitLab Transcend Hackathon 2026 · Showcase Track**  
+**GitLab Transcend project-sprint 2026 · Showcase Track**
 **License: MIT · Author: Anna Tchijova, VIGÍA AI Collective**
 
 ## ▶️ [Live Demo → orbit-guardian-orcin.vercel.app](https://orbit-guardian-orcin.vercel.app)
@@ -133,7 +133,7 @@ All scores, weights, and thresholds use Python `fractions.Fraction`.
 
 ## GitLab Orbit Integration
 
-ORBIT-GUARDIAN uses **GitLab Orbit Local** (CLI `orbit`, `orbit-knowledge-graph` v0.78.0), not Orbit Remote/MCP. Orbit Remote requires contributor access approval which is not guaranteed within the hackathon submission window. Orbit Local is self-service and explicitly permitted by the hackathon rules ("via the API, CLI, or skill interface").
+ORBIT-GUARDIAN uses **GitLab Orbit Local** (CLI `orbit`, `orbit-knowledge-graph` v0.78.0), not Orbit Remote/MCP. Orbit Remote requires contributor access approval which is not guaranteed within the project-sprint delivery window. Orbit Local is self-service and explicitly permitted by the project-sprint rules ("via the API, CLI, or skill interface").
 
 ### What Orbit Local provides
 
@@ -397,4 +397,4 @@ or /guardian explain to understand.
 
 ---
 
-*ORBIT-GUARDIAN · VIGÍA AI Collective · GitLab Transcend Hackathon 2026*
+*ORBIT-GUARDIAN · VIGÍA AI Collective · GitLab Transcend project-sprint 2026*
